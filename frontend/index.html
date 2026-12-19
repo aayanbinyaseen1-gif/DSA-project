@@ -4,9 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Second Serving · Food Rescue Desk</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23f6f0e4' stroke='%231c2a21' stroke-width='2.5'/%3E%3Cpath d='M9 19c0-6 5-10 14-10 0 8-5 12-11 12' fill='%23e0532f'/%3E%3C/svg%3E">
 </head>
@@ -40,11 +37,11 @@
   </div>
 
   <nav class="wrap tabs" id="tabs">
-    <a href="#overview" data-view="overview"><span class="tab-no">01</span>Overview</a>
-    <a href="#pantry" data-view="pantry"><span class="tab-no">02</span>Pantry <span class="tab-count" id="countPantry"></span></a>
-    <a href="#requests" data-view="requests"><span class="tab-no">03</span>Requests <span class="tab-count" id="countRequests"></span></a>
-    <a href="#routes" data-view="routes"><span class="tab-no">04</span>Routes</a>
-    <a href="#partners" data-view="partners"><span class="tab-no">05</span>Partners</a>
+    <a href="#overview" data-view="overview"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Overview</a>
+    <a href="#pantry" data-view="pantry"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18v13H3zM2 3h20v5H2zM9 12h6"/></svg>Pantry <span class="tab-count" id="countPantry"></span></a>
+    <a href="#requests" data-view="requests"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4H4v17h16V4h-2M8 2h8v5H8zM8 12h8M8 16h5"/></svg>Requests <span class="tab-count" id="countRequests"></span></a>
+    <a href="#routes" data-view="routes"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a3 3 0 1 0 0-6 3 3 0 1 0 0 6M18 21a3 3 0 1 0 0-6 3 3 0 1 0 0 6M9 6h8a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h8"/></svg>Routes</a>
+    <a href="#partners" data-view="partners"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 1 0 0 8M2 21a7 7 0 0 1 14 0M16 4q7 4 0 8m2 2q4 2 4 7"/></svg>Partners</a>
   </nav>
 </header>
 
@@ -52,32 +49,55 @@
 
   <!-- ===================== OVERVIEW ===================== -->
   <section class="view" id="view-overview">
-    <div class="view-head">
-      <p class="eyebrow">Today at the desk</p>
+    <div class="view-head hero">
+<svg class="garden" viewBox="0 0 370 210" aria-hidden="true">
+<ellipse cx="190" cy="189" rx="146" ry="11" fill="#bddabe"/>
+<g stroke="#214c39" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<path fill="#ffda76" d="M126 143Q66 38 101 22T169 137Z"/>
+<path fill="none" stroke="#b97436" stroke-width="6" d="M91 51l16-13M97 74l19-16M104 96l20-16"/>
+<path fill="#78ba72" d="M194 119Q136 95 158 71Q131 30 181 39Q209 0 228 45Q272 42 237 94Z"/>
+<path d="M199 102l6-52m-4 31-25-23m26 15 22-14" fill="none"/>
+<path fill="#489465" d="M251 70Q239 18 261 47Q273 7 280 46Q322 27 269 77Z"/>
+<path fill="#ff984d" d="M189 151Q223 32 268 64Q306 86 189 151Z"/>
+<path d="M235 75l12 8m22 14-12-7" stroke="#be592d"/>
+<path fill="#ffcd84" d="M98 94H273L256 175Q254 189 240 189H132Q117 189 114 174Z"/>
+<path fill="#ffe2aa" d="M93 92H278V112H93Z"/>
+<path fill="none" d="M157 101V83A28 28 0 0 1 213 83V101" stroke-width="6"/>
+<path d="M153 136v5m64-5v5" stroke-width="7"/>
+<path d="M173 145q12 17 24 0" fill="none"/>
+<path stroke="#f69773" stroke-width="8" d="M141 151h10m68 0h10"/>
+<path fill="#ff8066" d="M88 135C41 121 35 192 84 188C127 198 134 127 88 135Z"/>
+<path fill="#60a35d" d="M89 137l-18-11 14 1 2-14 6 15 13-4Z"/>
+<path fill="#ffdd67" d="M307 92q0 17 14 18-14 2-14 18-2-16-14-18 13-1 14-18ZM51 55l5 13 11 4-11 5-5 13-5-13-12-5 12-4Z"/>
+<path fill="#ff927d" d="M302 172q-32-22-17-31 9-5 15 5 7-15 17-7 10 9-15 33Z"/>
+</g></svg>
+      <p class="eyebrow">Rescue overview</p>
       <h1 id="overviewHeadline">&nbsp;</h1>
+<div class="quick"><a class="btn btn-primary" href="#pantry">＋ Add donation</a><a class="btn btn-outline" href="#requests">Manage requests →</a></div>
     </div>
 
     <div class="stats">
-      <div class="stat"><span class="stat-num" id="statStock">0</span><span class="stat-label">servings on the shelves</span><span class="stat-note" id="statStockNote"></span></div>
-      <div class="stat"><span class="stat-num" id="statQueue">0</span><span class="stat-label">requests in the queue</span><span class="stat-note" id="statQueueNote"></span></div>
-      <div class="stat"><span class="stat-num" id="statDelivered">0</span><span class="stat-label">servings delivered</span><span class="stat-note" id="statDeliveredNote"></span></div>
-      <div class="stat stat-bad"><span class="stat-num" id="statWasted">0</span><span class="stat-label">servings spoiled</span><span class="stat-note" id="statWastedNote"></span></div>
+      <div class="stat"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18v13H3zM2 3h20v5H2zM9 12h6"/></svg><span class="stat-num" id="statStock">0</span><span class="stat-label">servings on the shelves</span><span class="stat-note" id="statStockNote"></span></div>
+      <div class="stat"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4H4v17h16V4h-2M8 2h8v5H8zM8 12h8M8 16h5"/></svg><span class="stat-num" id="statQueue">0</span><span class="stat-label">requests in the queue</span><span class="stat-note" id="statQueueNote"></span></div>
+      <div class="stat"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l6 6L21 5"/></svg><span class="stat-num" id="statDelivered">0</span><span class="stat-label">servings delivered</span><span class="stat-note" id="statDeliveredNote"></span></div>
+      <div class="stat stat-bad"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg><span class="stat-num" id="statWasted">0</span><span class="stat-label">servings spoiled</span><span class="stat-note" id="statWastedNote"></span></div>
     </div>
 
     <div class="grid grid-overview">
       <div class="panel">
         <div class="panel-head">
-          <h2>Give these away first</h2>
-          <span class="ds-tag">min-heap &middot; extractMin &times; 5</span>
+          <h2>Expiring soon</h2>
+          <span class="ds-tag">Min-heap</span>
         </div>
         <ol class="first-list" id="eatFirst"></ol>
         <a class="link-more" href="#pantry">See the whole pantry &rarr;</a>
       </div>
 
       <div class="panel">
+        <div id="mix"></div>
         <div class="panel-head">
-          <h2>Desk diary</h2>
-          <span class="ds-tag">linked list &middot; pushFront</span>
+          <h2>Recent activity</h2>
+          <span class="ds-tag">Linked list</span>
         </div>
         <ul class="diary" id="diary"></ul>
       </div>
@@ -161,7 +181,7 @@
               <button data-sort="category">Category</button>
             </div>
           </div>
-          <div class="shelf" id="shelf"></div>
+          <input type="search" id="searchFood" placeholder="Search food, category or donor" aria-label="Search pantry"><div class="shelf" id="shelf"></div>
         </div>
 
         <div id="heapBox" class="hidden">

@@ -126,7 +126,7 @@ function fillSelect(select, options, placeholder) {
 
 function showView() {
   let name = location.hash.slice(1) || "overview";
-  if (!$("#view-" + name)) name = "overview";
+  if (!document.getElementById("view-" + name)) name = "overview";
   $$(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + name));
   $$("#tabs a").forEach((a) => a.classList.toggle("active", a.dataset.view === name));
   window.scrollTo({ top: 0 });
@@ -181,7 +181,7 @@ function renderOverview() {
     ? state.eatFirst.map((item, i) => {
         const f = freshness(item.daysLeft);
         return `<li style="animation-delay:${i * 60}ms">
-          <span class="rank">${i + 1}</span>
+          <span class="rank" style="color:${category(item.category).color}">${catIcon(item.category)}</span>
           <div><b>${esc(item.name)}</b><small>${item.quantity} servings &middot; ${esc(item.category)} &middot; ${esc(item.donorName)}</small></div>
           <span class="pill ${f.cls}">${f.label}</span>
         </li>`;
@@ -252,9 +252,26 @@ function renderPantryForms() {
   if (ui.routeTo !== null) $("#routeTo").value = ui.routeTo;
 }
 
+let shelfItems = [];
+let shelfVersion = 0;
+$("#searchFood").addEventListener("input", drawShelf);
 async function loadShelf() {
+  const version = ++shelfVersion;
   const data = await getJSON(`/api/inventory?sort=${ui.sort}`);
+  if (version !== shelfVersion) return;
+  shelfItems = data.items;
+  renderMix();
+  drawShelf();
+}
+function drawShelf() {
+  const query = $("#searchFood").value.trim().toLowerCase();
+  const data = {items: shelfItems.filter(item =>
+    [item.name, item.category, item.donorName].some(value => value.toLowerCase().includes(query)))};
   const shelf = $("#shelf");
+  if (!data.items.length && query) {
+    shelf.innerHTML = '<p class="empty">No matches. Try another search.</p>';
+    return;
+  }
   if (!data.items.length) {
     shelf.innerHTML = `<p class="empty">The shelves are bare.</p>`;
     return;
@@ -677,11 +694,12 @@ $("#orgForm").addEventListener("submit", async (e) => {
 //  Day controls & start-up
 // ------------------------------------------------------------
 
-$("#nextDayBtn").addEventListener("click", () => act("/api/next-day"));
+$("#nextDayBtn").addEventListener("click", () => { if (confirm("Advance one day? Any batches expiring today will be recorded as spoiled.")) act("/api/next-day"); });
 
 $("#resetBtn").addEventListener("click", async () => {
   if (!confirm("Reset everything back to the sample data?")) return;
   ui.route = null;
+  $("#searchFood").value = "";
   $("#routeResult").innerHTML = "";
   await act("/api/reset");
 });
@@ -690,3 +708,22 @@ buildChips($("#donationCategory"), "category", "Cooked Meals");
 buildChips($("#requestCategory"), "category", "Cooked Meals");
 showView();
 refresh();
+
+// Always chart the entire pantry, even when the shelf is filtered.
+function renderMix() {
+  const total = shelfItems.reduce((sum, item) => sum + item.quantity, 0);
+  let start = 0;
+  const stops = [];
+  const rows = CATEGORIES.map(c => {
+    const amount = shelfItems.filter(i => i.category === c.name)
+      .reduce((sum, item) => sum + item.quantity, 0);
+    const end = start + (total ? 100 * amount / total : 0);
+    stops.push(`${c.color} ${start}% ${end}%`);
+    start = end;
+    return `<div><i style="background:${c.color}"></i>${c.name}<b>${amount}</b></div>`;
+  });
+  const paint = total ? 'conic-gradient(' + stops.join(',') + ')' : 'var(--line)';
+  $("#mix").innerHTML = `<h2>Pantry by category</h2><div class="mixChart">
+    <div class="ring" style="background:${paint}"><span><b>${total}</b>servings</span></div>
+    <div class="key">${rows.join('')}</div></div>`;
+}
