@@ -55,6 +55,7 @@ const ui = {
   sort: "expiry",
   pantryMode: "shelf",
   bucketTable: "donors",
+  tripId: null,       // delivery shown on the map
   routeFrom: null,
   routeTo: null,
   route: null,
@@ -73,7 +74,7 @@ async function refresh() {
   renderHeap();
   renderSpoiled();
   renderRequests();
-  renderMap();
+  renderRoutes();
   renderPartners();
   await loadShelf();
 }
@@ -216,17 +217,16 @@ function tripCard(d) {
     <span class="trip-title"><span class="q">${d.quantity}&times;</span> ${esc(d.food)}</span>
     <span class="trip-km">${d.distance}<small> km</small></span>
     <span class="trip-sub">${esc(d.donorName)} &rarr; ${esc(d.orgName)} &middot; day ${d.day}</span>
-    <div class="trip-path">${path}<button class="map-btn" data-from="${d.route[0]}" data-to="${d.route[d.route.length - 1]}">Show on map</button></div>
+    <div class="trip-path">${path}<button class="map-btn" data-trip="${d.id}">Show on map</button></div>
   </div>`;
 }
 
 document.addEventListener("click", (e) => {
   const btn = e.target.closest(".map-btn");
   if (!btn) return;
-  ui.routeFrom = Number(btn.dataset.from);
-  ui.routeTo = Number(btn.dataset.to);
   location.hash = "#routes";
-  planRoute();
+  showView();   // switch now, so the list can be scrolled
+  selectTrip(Number(btn.dataset.trip));
 });
 
 // ------------------------------------------------------------
@@ -470,9 +470,108 @@ $("#requestForm").addEventListener("submit", async (e) => {
 //  Routes (graph + Dijkstra)
 // ------------------------------------------------------------
 
+// The page has two modes: normally it shows a delivery, but while the
+// "Check any other route" box is open you can pick any two places.
+
+function renderRoutes() {
+  renderNextUp();
+
+  const exists = state.deliveries.some((d) => d.id === ui.tripId);
+  if (!$("#planner").open && !exists) {
+    ui.tripId = null;
+    if (state.deliveries.length) selectTrip(state.deliveries[0].id);   // newest first
+    else clearRoute();
+  }
+  renderTripList();
+  renderMap();
+}
+
+// Who is at the front of the queue, with a button to serve them
+function renderNextUp() {
+  const next = state.queue[0];
+  $("#nextUp").innerHTML = next
+    ? `<p><small>Next in the queue</small><b>${esc(next.orgName)}</b>
+         needs ${next.quantity - next.fulfilled} servings of ${esc(next.category)}</p>
+       <button class="btn btn-primary btn-wide" id="sendNext" type="button">Match and send</button>`
+    : `<p><small>Next in the queue</small>Nobody is waiting. <a href="#requests">Add a request</a></p>`;
+}
+
+function renderTripList() {
+  $("#routeTrips").innerHTML = state.deliveries.length
+    ? state.deliveries.map((d) => `
+        <button type="button" class="trip trip-pick ${d.id === ui.tripId ? "on" : ""}" data-trip="${d.id}" aria-pressed="${d.id === ui.tripId}">
+          <span class="trip-title"><span class="q">${d.quantity}&times;</span> ${esc(d.food)}</span>
+          <span class="trip-km">${d.distance}<small> km</small></span>
+          <span class="trip-sub">${esc(d.donorName)} &rarr; ${esc(d.orgName)} &middot; day ${d.day}</span>
+        </button>`).join("")
+    : `<p class="empty">No deliveries yet. Send the first one above.</p>`;
+}
+
+function clearRoute() {
+  ui.routeFrom = null;
+  ui.routeTo = null;
+  ui.route = null;
+  $("#routeResult").innerHTML = "";
+}
+
+// Show one delivery on the map
+async function selectTrip(id) {
+  const trip = state.deliveries.find((d) => d.id === id);
+  if (!trip) return;
+  ui.tripId = id;
+  $("#planner").open = false;
+  ui.routeFrom = trip.route[0];
+  ui.routeTo = trip.route[trip.route.length - 1];
+  renderTripList();
+
+  // Scroll the list (not the page) if the chosen delivery is out of sight
+  const list = $("#routeTrips").getBoundingClientRect();
+  const card = $("#routeTrips .on").getBoundingClientRect();
+  if (card.top < list.top) $("#routeTrips").scrollTop -= list.top - card.top;
+  else if (card.bottom > list.bottom) $("#routeTrips").scrollTop += card.bottom - list.bottom;
+
+  await planRoute();
+}
+
+$("#routeTrips").addEventListener("click", (e) => {
+  const btn = e.target.closest(".trip-pick");
+  if (btn) selectTrip(Number(btn.dataset.trip));
+});
+
+$("#nextUp").addEventListener("click", async (e) => {
+  const btn = e.target.closest("#sendNext");
+  if (!btn) return;
+  btn.disabled = true;
+  const newestBefore = state.deliveries.length ? state.deliveries[0].id : 0;
+  await act("/api/process");
+  const newest = state.deliveries[0];
+  if (newest && newest.id !== newestBefore) selectTrip(newest.id);
+});
+
+$("#planner").addEventListener("toggle", () => {
+  const open = $("#planner").open;
+  $("#map").classList.toggle("picking", open);
+  if (open) {
+    ui.tripId = null;
+    clearRoute();
+    renderTripList();
+    renderMap();
+  } else if (ui.tripId === null) {
+    clearRoute();
+    renderRoutes();   // go back to the newest delivery
+  }
+});
+
 function roadKm(a, b) {
   const r = state.roads.find((r) => (r.from === a && r.to === b) || (r.from === b && r.to === a));
   return r ? r.km : 0;
+}
+
+// A name next to a place, kept inside the edges of the map
+function mapName(name, place, y, cls) {
+  const anchor = place.x < 200 ? "start" : place.x > 500 ? "end" : "middle";
+  const x = place.x + (anchor === "start" ? -22 : anchor === "end" ? 22 : 0);
+  return `<text class="map-name ${cls}" x="${x}" y="${y}" text-anchor="${anchor}">${esc(name)}</text>`;
 }
 
 function renderMap() {
@@ -534,6 +633,13 @@ function renderMap() {
     </g>`;
   });
 
+  // Name the donor and the organisation of the selected delivery
+  const trip = state.deliveries.find((d) => d.id === ui.tripId);
+  if (trip) {
+    const start = L[trip.route[0]], end = L[trip.route[trip.route.length - 1]];
+    out += mapName(trip.donorName, start, start.y - 33, "name-donor") + mapName(trip.orgName, end, end.y + 44, "name-org");
+  }
+
   $("#map").innerHTML = out;
 
   // Animate the route being drawn
@@ -554,6 +660,7 @@ async function planRoute() {
   $("#routeTo").value = to;
 
   const res = await getJSON(`/api/route?from=${from}&to=${to}`);
+  if (from !== ui.routeFrom || to !== ui.routeTo) return;   // another route was picked meanwhile
   if (!res.ok) { toast(res.message, false); return; }
   ui.route = { path: res.path, explored: res.explored, distance: res.distance, fresh: true };
   renderMap();
@@ -563,19 +670,30 @@ async function planRoute() {
     const a = res.path[i - 1], b = res.path[i];
     legs.push(`<li><b>${esc(locName(a))} &rarr; ${esc(locName(b))}</b><span>${roadKm(a, b)} km</span></li>`);
   }
+  const trip = state.deliveries.find((d) => d.id === ui.tripId);
   const stops = res.path.length - 2;
+  const places = `${esc(locName(from))} to ${esc(locName(to))}`;
+  const how = from === to ? "same sector" : stops === 0 ? "direct" : `through ${plural(stops, "sector")}`;
   $("#routeResult").innerHTML = `
-    <div class="route-km">${res.distance}<small>km</small></div>
-    <p class="route-sub">${esc(locName(from))} to ${esc(locName(to))} &middot; ${stops <= 0 ? "direct" : plural(stops, "stop") + " on the way"}</p>
-    ${legs.length ? `<ol class="legs">${legs.join("")}</ol>` : `<p class="note">You're already there.</p>`}
-    <p class="explored-title">Order Dijkstra settled the nodes</p>
-    <div class="explored">${res.explored.map((id, i) =>
-      `<span class="${i === res.explored.length - 1 ? "last" : ""}" style="animation-delay:${i * 120}ms">${i + 1}. ${esc(locName(id))}</span>`).join("")}</div>`;
+    <div class="route-top">
+      <div>
+        <h3>${trip ? `${trip.quantity} servings of ${esc(trip.food)}` : places}</h3>
+        <p class="route-sub">${trip ? `${esc(trip.donorName)} to ${esc(trip.orgName)} &middot; request R-${trip.requestId} &middot; ` : ""}${how}</p>
+      </div>
+      <div class="route-km">${res.distance}<small>km</small></div>
+    </div>
+    ${legs.length ? `<ol class="legs">${legs.join("")}</ol>` : `<p class="note">No driving needed: both are in ${esc(locName(from))}.</p>`}
+    <details class="how">
+      <summary>How Dijkstra found this route</summary>
+      <p class="note">It always settles the closest unvisited sector next, and stops once it reaches the destination.</p>
+      <div class="explored">${res.explored.map((id, i) =>
+        `<span class="${i === res.explored.length - 1 ? "last" : ""}">${i + 1}. ${esc(locName(id))}</span>`).join("")}</div>
+    </details>`;
 }
 
 $("#map").addEventListener("click", (e) => {
   const node = e.target.closest(".m-node");
-  if (!node) return;
+  if (!node || !$("#planner").open) return;
   const id = Number(node.dataset.id);
   if (ui.routeFrom === null || ui.routeTo !== null) {
     ui.routeFrom = id;          // start a new pick
@@ -698,9 +816,9 @@ $("#nextDayBtn").addEventListener("click", () => { if (confirm("Advance one day?
 
 $("#resetBtn").addEventListener("click", async () => {
   if (!confirm("Reset everything back to the sample data?")) return;
-  ui.route = null;
+  ui.tripId = null;
+  clearRoute();
   $("#searchFood").value = "";
-  $("#routeResult").innerHTML = "";
   await act("/api/reset");
 });
 

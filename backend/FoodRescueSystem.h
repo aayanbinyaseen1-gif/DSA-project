@@ -49,6 +49,7 @@ private:
     void buildCityMap();
     void loadSampleData();
     void addToLog(const std::string& kind, const std::string& text);
+    int distanceToOrg(const FoodItem& item, Organization* org);
     void recordDelivery(const Request& request, Organization* org, const FoodItem& item, int amount);
 
     // JSON writers

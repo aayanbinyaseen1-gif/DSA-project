@@ -737,3 +737,25 @@ main.wrap{padding-top:24px}
 .key div{display:flex;align-items:center;gap:9px;padding:4px 0}
 .key i{width:10px;height:10px;border-radius:50%}
 .key b{margin-left:auto}
+
+/* ---------------- routes page: deliveries ---------------- */
+.next-up{background:var(--leaf-soft);border-radius:14px;padding:14px 16px;margin-bottom:16px;font-size:14px}
+.next-up small{display:block;color:var(--ink-2);font-size:12px}
+.next-up b{display:block;font-size:16px}
+.next-up a{color:var(--leaf);font-weight:600}
+.next-up .btn{margin-top:12px}
+#routeTrips{max-height:380px}
+.trip-pick{width:100%;text-align:left}
+.trip-pick.on{border-color:var(--leaf);background:var(--leaf-soft)}
+.map-panel .route-result{margin:14px 10px 8px}
+.route-top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}
+.route-top h3{font:700 20px/1.25 var(--sans);letter-spacing:-.4px}
+.route-top .route-km{font-size:40px;white-space:nowrap}
+.how summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}
+.how .note{margin:6px 0 10px}
+#map .m-node{cursor:default}
+#map.picking .m-node{cursor:pointer}
+#map:not(.picking) .m-node:hover .dot{r:9}
+.map-name{font:700 13px var(--sans);paint-order:stroke;stroke:#fbf6ea;stroke-width:5px;stroke-linejoin:round;pointer-events:none}
+.name-donor{fill:var(--tomato)}
+.name-org{fill:var(--sea)}

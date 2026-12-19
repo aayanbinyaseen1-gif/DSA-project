@@ -13,7 +13,8 @@
 //  Passing a different function lets us sort the same data by
 //  expiry, quantity, name, ...
 //
-//  Used for: sorting the pantry and ranking donors.
+//  Used for: sorting the pantry, ranking donors, and putting the
+//  closest donor first when matching food to a request.
 // =============================================================
 
 template <typename T>

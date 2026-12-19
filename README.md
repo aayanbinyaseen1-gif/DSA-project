@@ -72,20 +72,23 @@ project/
 | **Queue** | `Queue.h` | Organisations' food requests. First come, first served. | enqueue / dequeue O(1) |
 | **Linked List** | `LinkedList.h` | Hash table buckets, graph adjacency lists, delivery history, closed requests, spoiled food, activity log. | pushFront / pushBack O(1) |
 | **Graph** | `Graph.h` | City map: 14 sectors (nodes) and 23 roads (edges, weight = km), stored as an adjacency list. | O(V + E) space |
-| **Dijkstra's Algorithm** | `Graph.h` → `shortestPath()` | Shortest delivery route from a donor to an organisation. It uses our own MinHeap as the priority queue. | O((V + E) log V) |
-| **Sorting (Merge Sort)** | `Sorting.h` | Sorting the pantry by expiry, servings, name or category, and ranking donors by how much they gave. | O(n log n), stable |
+| **Dijkstra's Algorithm** | `Graph.h` → `shortestPath()` | Shortest delivery route from a donor to an organisation, and choosing the closest donor when food expires on the same day. It uses our own MinHeap as the priority queue. | O((V + E) log V) |
+| **Sorting (Merge Sort)** | `Sorting.h` | Sorting the pantry by expiry, servings, name or category, ranking donors by how much they gave, and putting the closest donor first during matching. | O(n log n), stable |
 
 ---
 
 ## How matching works (`processNextRequest`)
 
 1. Take the request at the **front of the queue**.
-2. Repeatedly `extractMin()` from the **heap**, so the food closest to expiry comes out first.
-   - If its category doesn't match, keep it aside in a linked list.
-   - If it matches, give as much as needed. Each handover becomes a **delivery**, and its route is found with **Dijkstra** (donor's sector → organisation's sector).
-   - If a batch is only partly used, the rest goes back into the heap.
+2. Use `extractMin()` to take every batch with the **soonest expiry day** off the **heap**.
+   - If a batch's category doesn't match, keep it aside in a linked list.
+   - For the ones that match, find the distance from each donor to the organisation with **Dijkstra**, then **merge sort** them so the closest donor goes first.
+   - Give out as much as needed in that order. Each handover becomes a **delivery**.
+   - If more food is still needed, repeat with the next expiry day. Leftovers go back into the heap.
 3. Put all skipped items back into the heap.
 4. If the request is fully served it goes to the *closed requests* list. If not, it goes to the **back of the queue** to wait for more food.
+
+The **Routes** page lists these deliveries and draws the selected one on the city map. It can also serve the next request, or check the shortest route between any two sectors.
 
 ## Simulated days
 

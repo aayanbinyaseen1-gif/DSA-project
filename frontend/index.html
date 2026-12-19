@@ -185,7 +185,7 @@
         </div>
 
         <div id="heapBox" class="hidden">
-          <p class="note">Each parent expires no later than its children, so the root <code>[0]</code> is always the next batch to go out. Hover the array to find a node.</p>
+          <p class="note">Each parent expires no later than its children, so the root <code>[0]</code> is always the food that spoils soonest. Hover the array to find a node.</p>
           <div class="heap-scroll"><svg id="heapTree"></svg></div>
           <div class="heap-array" id="heapArray"></div>
         </div>
@@ -206,7 +206,7 @@
     <div class="view-head">
       <p class="eyebrow">Requests</p>
       <h1>Who's asking for food</h1>
-      <p class="lede">Requests wait in a first-in, first-out queue. Serving the front ticket pulls matching food off the heap, soonest-to-expire first, and plans each trip with Dijkstra.</p>
+      <p class="lede">Requests wait in a first-in, first-out queue. Serving the front ticket pulls matching food off the heap, soonest-to-expire first. If batches expire on the same day, the closest donor goes first.</p>
     </div>
 
     <div class="panel">
@@ -270,8 +270,8 @@
   <section class="view" id="view-routes">
     <div class="view-head">
       <p class="eyebrow">Routes</p>
-      <h1>Getting food across town</h1>
-      <p class="lede">The city is a weighted graph: sectors are nodes and roads are edges measured in km. Dijkstra's algorithm finds the shortest drive.</p>
+      <h1>Where the food is going</h1>
+      <p class="lede">Every served request becomes one or more deliveries. Pick one to see the shortest drive from the donor to the organisation.</p>
     </div>
 
     <div class="grid grid-routes">
@@ -280,25 +280,34 @@
         <div class="legend">
           <span><i class="lg lg-donor"></i>Donor</span>
           <span><i class="lg lg-org"></i>Organisation</span>
-          <span><i class="lg lg-route"></i>Shortest route</span>
-          <span><i class="lg lg-seen"></i>Settled by Dijkstra</span>
+          <span><i class="lg lg-route"></i>Delivery route</span>
+          <span><i class="lg lg-seen"></i>Checked by Dijkstra</span>
         </div>
+        <div id="routeResult" class="route-result"></div>
       </div>
 
       <aside class="panel route-panel">
-        <h2>Plan a trip</h2>
-        <p class="note">Pick two places, or click them on the map.</p>
-        <label class="field">
-          <span>From</span>
-          <select id="routeFrom"></select>
-        </label>
-        <button class="swap" id="swapRoute" type="button" title="Swap">&#8645;</button>
-        <label class="field">
-          <span>To</span>
-          <select id="routeTo"></select>
-        </label>
-        <button class="btn btn-primary btn-wide" id="findRoute">Find the shortest route</button>
-        <div id="routeResult" class="route-result"></div>
+        <div class="panel-head">
+          <h2>Deliveries</h2>
+          <span class="ds-tag">Graph &middot; Dijkstra</span>
+        </div>
+        <div id="nextUp" class="next-up"></div>
+        <div id="routeTrips" class="trips"></div>
+
+        <details class="add-box" id="planner">
+          <summary>Check any other route</summary>
+          <p class="note">Pick two places here, or click them on the map.</p>
+          <label class="field">
+            <span>From</span>
+            <select id="routeFrom"></select>
+          </label>
+          <button class="swap" id="swapRoute" type="button" title="Swap">&#8645;</button>
+          <label class="field">
+            <span>To</span>
+            <select id="routeTo"></select>
+          </label>
+          <button class="btn btn-outline btn-wide" id="findRoute" type="button">Find the shortest route</button>
+        </details>
       </aside>
     </div>
   </section>

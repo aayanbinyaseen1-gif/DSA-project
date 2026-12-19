@@ -29,6 +29,13 @@ static bool donorIdSmaller(const Donor& a, const Donor& b) { return a.id < b.id;
 static bool donatedMore(const Donor& a, const Donor& b) { return a.unitsDonated > b.unitsDonated; }
 static bool orgIdSmaller(const Organization& a, const Organization& b) { return a.id < b.id; }
 
+// A batch of food that could be used for a request
+struct Candidate {
+    FoodItem item;
+    int distance;    // km from its donor to the organisation
+};
+static bool closerDonor(const Candidate& a, const Candidate& b) { return a.distance < b.distance; }
+
 static string num(int n) { return std::to_string(n); }
 
 // Names for the map nodes, so the sample data is readable.
@@ -272,8 +279,17 @@ void FoodRescueSystem::recordDelivery(const Request& request, Organization* org,
              " to " + org->name + " (" + num(d.distance) + " km).");
 }
 
+// How far this food would travel (shortest route, in km)
+int FoodRescueSystem::distanceToOrg(const FoodItem& item, Organization* org) {
+    Donor* donor = donors.find(item.donorId);
+    if (donor == nullptr) return 0;
+    vector<int> path;   // not needed here, we only want the distance
+    return cityMap.shortestPath(donor->location, org->location, path);
+}
+
 // Matching: take the request at the FRONT of the queue and give it
 // the food that is closest to expiring (the top of the min-heap).
+// If several batches expire on the same day, the closest donor goes first.
 Result FoodRescueSystem::processNextRequest() {
     if (requestQueue.isEmpty()) return Result(false, "No requests are waiting in the queue.");
 
@@ -286,23 +302,41 @@ Result FoodRescueSystem::processNextRequest() {
     int batchesUsed = 0;
     LinkedList<FoodItem> putBack;   // items we popped but must return to the heap
 
-    // Pop items in order of expiry until the request is filled.
+    // Work through the heap one expiry day at a time, soonest first.
     while (stillNeeded > 0 && !inventory.isEmpty()) {
-        FoodItem item = inventory.extractMin();
+        int day = inventory.peek().expiryDay;
 
-        if (item.category != request.category) {
-            putBack.pushBack(item);          // wrong kind of food, keep it for later
-            continue;
+        // 1. Pop everything that expires on this day, keeping the right kind of food
+        vector<Candidate> sameDay;
+        while (!inventory.isEmpty() && inventory.peek().expiryDay == day) {
+            FoodItem item = inventory.extractMin();
+            if (item.category != request.category) {
+                putBack.pushBack(item);          // wrong kind of food, keep it for later
+                continue;
+            }
+            Candidate c;
+            c.item = item;
+            c.distance = distanceToOrg(item, org);   // Dijkstra
+            sameDay.push_back(c);
         }
 
-        int take = (item.quantity < stillNeeded) ? item.quantity : stillNeeded;
-        recordDelivery(request, org, item, take);
-        item.quantity -= take;
-        stillNeeded -= take;
-        givenNow += take;
-        batchesUsed++;
+        // 2. Closest donor first. Merge sort is stable, so if two donors are
+        //    equally far, the older donation still goes first.
+        sortItems(sameDay, closerDonor);
 
-        if (item.quantity > 0) putBack.pushBack(item);   // leftovers go back
+        // 3. Hand the food out in that order
+        for (size_t i = 0; i < sameDay.size(); i++) {
+            FoodItem item = sameDay[i].item;
+            int take = (item.quantity < stillNeeded) ? item.quantity : stillNeeded;
+            if (take > 0) {
+                recordDelivery(request, org, item, take);
+                item.quantity -= take;
+                stillNeeded -= take;
+                givenNow += take;
+                batchesUsed++;
+            }
+            if (item.quantity > 0) putBack.pushBack(item);   // leftovers go back
+        }
     }
 
     // Everything we skipped goes back into the heap
