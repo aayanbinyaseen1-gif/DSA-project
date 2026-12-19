@@ -12,6 +12,7 @@
     #define CLOSE_SOCKET closesocket
 #else
     #include <sys/socket.h>
+    #include <sys/time.h>
     #include <netinet/in.h>
     #include <arpa/inet.h>
     #include <unistd.h>
@@ -74,6 +75,21 @@ static void sendAll(SocketHandle client, const string& data) {
     }
 }
 
+// Browsers sometimes open a spare connection and send nothing on it.
+// We serve one client at a time, so without a time limit that silent
+// connection would block everyone else.
+static void setTimeLimit(SocketHandle client, int milliseconds) {
+#ifdef _WIN32
+    DWORD limit = milliseconds;
+#else
+    timeval limit;
+    limit.tv_sec = milliseconds / 1000;
+    limit.tv_usec = (milliseconds % 1000) * 1000;
+#endif
+    setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, (const char*)&limit, sizeof(limit));
+    setsockopt(client, SOL_SOCKET, SO_SNDTIMEO, (const char*)&limit, sizeof(limit));
+}
+
 static void handleClient(SocketHandle client, RequestHandler handler) {
     string raw;
     char buffer[4096];
@@ -100,7 +116,7 @@ static void handleClient(SocketHandle client, RequestHandler handler) {
     string body = raw.substr(headerEnd + 4);
     while (body.size() < contentLength) {
         int n = recv(client, buffer, sizeof(buffer), 0);
-        if (n <= 0) break;
+        if (n <= 0) return;   // the form data never fully arrived: ignore it
         body.append(buffer, n);
     }
 
@@ -163,6 +179,7 @@ bool startServer(int port, RequestHandler handler) {
     while (true) {
         SocketHandle client = accept(server, nullptr, nullptr);
         if (client == INVALID_SOCKET) continue;
+        setTimeLimit(client, 500);   // give up after half a second of silence
         handleClient(client, handler);
         CLOSE_SOCKET(client);
     }
