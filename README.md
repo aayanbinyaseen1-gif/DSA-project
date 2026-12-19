@@ -1,0 +1,113 @@
+# Smart Food Rescue & Donation Distribution System
+
+The app is called **Second Serving**. It connects restaurants, bakeries and grocery stores that have extra food with shelters, orphanages and food banks that need it. It keeps track of donations and expiry dates, matches requests with food, and plans delivery routes across Islamabad.
+
+The backend is plain C++11 and every data structure is written by hand. The front end is a web page (HTML, CSS and JavaScript) that gets all its data from the C++ server.
+
+---
+
+## How to run
+
+### macOS / Linux
+
+```bash
+make
+./foodrescue
+```
+
+Then open **http://localhost:8080** in your browser. Press `Ctrl + C` in the terminal to stop the server.
+
+If you don't have `make`:
+
+```bash
+g++ -std=c++11 -O2 backend/main.cpp backend/FoodRescueSystem.cpp backend/HttpServer.cpp -o foodrescue
+```
+
+### Windows (MinGW g++)
+
+```bash
+g++ -std=c++11 -O2 backend/main.cpp backend/FoodRescueSystem.cpp backend/HttpServer.cpp -o foodrescue.exe -lws2_32
+foodrescue.exe
+```
+
+To use a different port, pass it as an argument: `./foodrescue 9000`.
+
+Run the program from the project folder so it can find the `frontend/` folder.
+
+---
+
+## Folder layout
+
+```
+project/
+├── backend/
+│   ├── LinkedList.h        singly linked list (template)
+│   ├── Queue.h             FIFO queue (template)
+│   ├── MinHeap.h           array-based min-heap (template)
+│   ├── HashTable.h         hash table with separate chaining (template)
+│   ├── Graph.h             weighted graph + Dijkstra's algorithm
+│   ├── Sorting.h           merge sort with a comparator
+│   ├── Models.h            structs: Donor, Organization, FoodItem, Request, Delivery
+│   ├── FoodRescueSystem.h  the main class (all the features)
+│   ├── FoodRescueSystem.cpp
+│   ├── Json.h              helpers to write JSON text
+│   ├── HttpServer.h/.cpp   tiny web server (sockets), not part of the DSA work
+│   └── main.cpp            connects web addresses to FoodRescueSystem functions
+├── frontend/
+│   ├── index.html
+│   ├── style.css
+│   └── app.js
+├── Makefile
+└── README.md
+```
+
+---
+
+## Where each data structure is used
+
+| Data structure / algorithm | File | Used for | Complexity |
+|---|---|---|---|
+| **Min-Heap** | `MinHeap.h` | The pantry. Food that expires soonest is always at the root, so it is handed out first. Closing a day pops expired food off the top. | insert / extractMin O(log n), peek O(1) |
+| **Hash Table** | `HashTable.h` | Donors and organisations, keyed by ID. `h(id) = id mod 7`, with collisions chained in linked lists. | O(1) average lookup |
+| **Queue** | `Queue.h` | Organisations' food requests. First come, first served. | enqueue / dequeue O(1) |
+| **Linked List** | `LinkedList.h` | Hash table buckets, graph adjacency lists, delivery history, closed requests, spoiled food, activity log. | pushFront / pushBack O(1) |
+| **Graph** | `Graph.h` | City map: 14 sectors (nodes) and 23 roads (edges, weight = km), stored as an adjacency list. | O(V + E) space |
+| **Dijkstra's Algorithm** | `Graph.h` → `shortestPath()` | Shortest delivery route from a donor to an organisation. It uses our own MinHeap as the priority queue. | O((V + E) log V) |
+| **Sorting (Merge Sort)** | `Sorting.h` | Sorting the pantry by expiry, servings, name or category, and ranking donors by how much they gave. | O(n log n), stable |
+
+---
+
+## How matching works (`processNextRequest`)
+
+1. Take the request at the **front of the queue**.
+2. Repeatedly `extractMin()` from the **heap**, so the food closest to expiry comes out first.
+   - If its category doesn't match, keep it aside in a linked list.
+   - If it matches, give as much as needed. Each handover becomes a **delivery**, and its route is found with **Dijkstra** (donor's sector → organisation's sector).
+   - If a batch is only partly used, the rest goes back into the heap.
+3. Put all skipped items back into the heap.
+4. If the request is fully served it goes to the *closed requests* list. If not, it goes to the **back of the queue** to wait for more food.
+
+## Simulated days
+
+The **Close the day** button moves the clock forward one day. Any food whose expiry day has passed is at the top of the min-heap, so it is popped off and recorded as spoiled. Try closing a day without serving the queue to watch food go to waste.
+
+---
+
+## API (what the web page calls)
+
+| Method | Address | Does |
+|---|---|---|
+| GET | `/api/state` | everything the page needs, as JSON |
+| GET | `/api/inventory?sort=expiry\|quantity\|name\|category` | the pantry, merge sorted |
+| GET | `/api/route?from=2&to=11` | Dijkstra: distance, path, order nodes were settled |
+| GET | `/api/lookup?table=donors&id=108` | hash lookup: bucket and number of comparisons |
+| POST | `/api/donors` | `name, type, location` |
+| POST | `/api/organizations` | `name, type, location, people` |
+| POST | `/api/donations` | `donorId, name, category, quantity, expiresIn` |
+| POST | `/api/requests` | `orgId, category, quantity` |
+| POST | `/api/process` | serve the front request |
+| POST | `/api/process-all` | serve every request in the queue once |
+| POST | `/api/next-day` | advance one day, remove expired food |
+| POST | `/api/reset` | go back to the sample data |
+
+Data lives in memory, so restarting the server brings back the sample data.

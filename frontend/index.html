@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Second Serving · Food Rescue Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23f6f0e4' stroke='%231c2a21' stroke-width='2.5'/%3E%3Cpath d='M9 19c0-6 5-10 14-10 0 8-5 12-11 12' fill='%23e0532f'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap masthead-top">
+    <a class="brand" href="#overview">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="21" fill="#fffcf5" stroke="#1c2a21" stroke-width="2.5"/>
+        <circle cx="24" cy="24" r="14" fill="none" stroke="#1c2a21" stroke-width="1.2" stroke-dasharray="2 3"/>
+        <path d="M15 29c0-9 7-15 19-15 0 11-7 17-16 17" fill="#e0532f"/>
+        <path d="M15 31l11-11" stroke="#1c2a21" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-text">
+        <span class="brand-name">Second <em>Serving</em></span>
+        <span class="brand-sub">Food rescue desk &middot; Islamabad</span>
+      </span>
+    </a>
+
+    <div class="day-box">
+      <p class="ticker" id="ticker">Loading&hellip;</p>
+      <div class="calendar" id="calendar" title="Simulated day">
+        <span class="cal-top">Day</span>
+        <span class="cal-num" id="dayNumber">&ndash;</span>
+      </div>
+      <button class="btn btn-outline" id="nextDayBtn" title="Move to the next day. Expired food is removed from the heap.">
+        Close the day <span class="arrow">&rarr;</span>
+      </button>
+    </div>
+  </div>
+
+  <nav class="wrap tabs" id="tabs">
+    <a href="#overview" data-view="overview"><span class="tab-no">01</span>Overview</a>
+    <a href="#pantry" data-view="pantry"><span class="tab-no">02</span>Pantry <span class="tab-count" id="countPantry"></span></a>
+    <a href="#requests" data-view="requests"><span class="tab-no">03</span>Requests <span class="tab-count" id="countRequests"></span></a>
+    <a href="#routes" data-view="routes"><span class="tab-no">04</span>Routes</a>
+    <a href="#partners" data-view="partners"><span class="tab-no">05</span>Partners</a>
+  </nav>
+</header>
+
+<main class="wrap">
+
+  <!-- ===================== OVERVIEW ===================== -->
+  <section class="view" id="view-overview">
+    <div class="view-head">
+      <p class="eyebrow">Today at the desk</p>
+      <h1 id="overviewHeadline">&nbsp;</h1>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span class="stat-num" id="statStock">0</span><span class="stat-label">servings on the shelves</span><span class="stat-note" id="statStockNote"></span></div>
+      <div class="stat"><span class="stat-num" id="statQueue">0</span><span class="stat-label">requests in the queue</span><span class="stat-note" id="statQueueNote"></span></div>
+      <div class="stat"><span class="stat-num" id="statDelivered">0</span><span class="stat-label">servings delivered</span><span class="stat-note" id="statDeliveredNote"></span></div>
+      <div class="stat stat-bad"><span class="stat-num" id="statWasted">0</span><span class="stat-label">servings spoiled</span><span class="stat-note" id="statWastedNote"></span></div>
+    </div>
+
+    <div class="grid grid-overview">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Give these away first</h2>
+          <span class="ds-tag">min-heap &middot; extractMin &times; 5</span>
+        </div>
+        <ol class="first-list" id="eatFirst"></ol>
+        <a class="link-more" href="#pantry">See the whole pantry &rarr;</a>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Desk diary</h2>
+          <span class="ds-tag">linked list &middot; pushFront</span>
+        </div>
+        <ul class="diary" id="diary"></ul>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Most generous donors</h2>
+          <span class="ds-tag">merge sort</span>
+        </div>
+        <div id="leaderboard" class="leaderboard"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Latest trips</h2>
+          <span class="ds-tag">dijkstra</span>
+        </div>
+        <div id="recentTrips"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PANTRY ===================== -->
+  <section class="view" id="view-pantry">
+    <div class="view-head">
+      <p class="eyebrow">Pantry</p>
+      <h1>What's on the shelves</h1>
+      <p class="lede">Donations sit in a min-heap ordered by expiry date, so whatever spoils soonest is always the first thing handed out.</p>
+    </div>
+
+    <div class="grid grid-pantry">
+      <form class="panel form" id="donationForm" autocomplete="off">
+        <h2>Log a donation</h2>
+        <label class="field">
+          <span>Donated by</span>
+          <select name="donorId" id="donationDonor" required></select>
+        </label>
+        <label class="field">
+          <span>What is it?</span>
+          <input name="name" placeholder="e.g. Chicken pulao" maxlength="40" required>
+        </label>
+        <div class="field">
+          <span>Category</span>
+          <div class="chips" id="donationCategory"></div>
+        </div>
+        <div class="field">
+          <span>Servings</span>
+          <div class="stepper">
+            <button type="button" data-step="-5">&minus;</button>
+            <input type="number" name="quantity" value="20" min="1" max="5000" required>
+            <button type="button" data-step="5">+</button>
+          </div>
+        </div>
+        <label class="field">
+          <span>Safe to eat for <b id="shelfLifeOut">2 days</b></span>
+          <input type="range" name="expiresIn" id="shelfLife" min="0" max="14" value="2">
+          <span class="range-scale"><i>today</i><i>1 week</i><i>2 weeks</i></span>
+        </label>
+        <button class="btn btn-primary btn-wide" type="submit">Put it on the shelf</button>
+      </form>
+
+      <div class="panel">
+        <div class="panel-head panel-head-wrap">
+          <h2>On the shelves</h2>
+          <div class="controls">
+            <div class="segmented" id="pantryMode">
+              <button data-mode="shelf" class="on">Shelf</button>
+              <button data-mode="heap">Heap tree</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="shelfBox">
+          <div class="sortbar">
+            <span class="sortbar-label">Sort with merge sort by</span>
+            <div class="segmented small" id="sortControl">
+              <button data-sort="expiry" class="on">Expiry</button>
+              <button data-sort="quantity">Servings</button>
+              <button data-sort="name">Name</button>
+              <button data-sort="category">Category</button>
+            </div>
+          </div>
+          <div class="shelf" id="shelf"></div>
+        </div>
+
+        <div id="heapBox" class="hidden">
+          <p class="note">Each parent expires no later than its children, so the root <code>[0]</code> is always the next batch to go out. Hover the array to find a node.</p>
+          <div class="heap-scroll"><svg id="heapTree"></svg></div>
+          <div class="heap-array" id="heapArray"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Went off before anyone could eat it</h2>
+        <span class="ds-tag">linked list</span>
+      </div>
+      <div id="spoiled" class="spoiled"></div>
+    </div>
+  </section>
+
+  <!-- ===================== REQUESTS ===================== -->
+  <section class="view" id="view-requests">
+    <div class="view-head">
+      <p class="eyebrow">Requests</p>
+      <h1>Who's asking for food</h1>
+      <p class="lede">Requests wait in a first-in, first-out queue. Serving the front ticket pulls matching food off the heap, soonest-to-expire first, and plans each trip with Dijkstra.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head panel-head-wrap">
+        <h2>The queue</h2>
+        <span class="ds-tag">queue &middot; FIFO</span>
+        <div class="controls">
+          <button class="btn btn-primary" id="serveOne">Serve the front ticket</button>
+          <button class="btn btn-outline" id="serveAll">Serve everyone</button>
+        </div>
+      </div>
+      <div class="conveyor-wrap">
+        <div class="conveyor" id="queue"></div>
+        <div class="belt"></div>
+      </div>
+    </div>
+
+    <div class="grid grid-requests">
+      <form class="panel form" id="requestForm" autocomplete="off">
+        <h2>New request</h2>
+        <label class="field">
+          <span>Organisation</span>
+          <select name="orgId" id="requestOrg" required></select>
+        </label>
+        <div class="field">
+          <span>Needs</span>
+          <div class="chips" id="requestCategory"></div>
+        </div>
+        <div class="field">
+          <span>Servings</span>
+          <div class="stepper">
+            <button type="button" data-step="-5">&minus;</button>
+            <input type="number" name="quantity" value="25" min="1" max="5000" required>
+            <button type="button" data-step="5">+</button>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-wide" type="submit">Add to the back of the queue</button>
+      </form>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Trips made</h2>
+          <span class="ds-tag">linked list &middot; dijkstra</span>
+        </div>
+        <div id="deliveries" class="trips"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Closed requests</h2>
+        <span class="ds-tag">linked list</span>
+      </div>
+      <div class="table-wrap">
+        <table class="table" id="history"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ROUTES ===================== -->
+  <section class="view" id="view-routes">
+    <div class="view-head">
+      <p class="eyebrow">Routes</p>
+      <h1>Getting food across town</h1>
+      <p class="lede">The city is a weighted graph: sectors are nodes and roads are edges measured in km. Dijkstra's algorithm finds the shortest drive.</p>
+    </div>
+
+    <div class="grid grid-routes">
+      <div class="panel map-panel">
+        <svg id="map" viewBox="0 0 700 520" role="img" aria-label="City map"></svg>
+        <div class="legend">
+          <span><i class="lg lg-donor"></i>Donor</span>
+          <span><i class="lg lg-org"></i>Organisation</span>
+          <span><i class="lg lg-route"></i>Shortest route</span>
+          <span><i class="lg lg-seen"></i>Settled by Dijkstra</span>
+        </div>
+      </div>
+
+      <aside class="panel route-panel">
+        <h2>Plan a trip</h2>
+        <p class="note">Pick two places, or click them on the map.</p>
+        <label class="field">
+          <span>From</span>
+          <select id="routeFrom"></select>
+        </label>
+        <button class="swap" id="swapRoute" type="button" title="Swap">&#8645;</button>
+        <label class="field">
+          <span>To</span>
+          <select id="routeTo"></select>
+        </label>
+        <button class="btn btn-primary btn-wide" id="findRoute">Find the shortest route</button>
+        <div id="routeResult" class="route-result"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===================== PARTNERS ===================== -->
+  <section class="view" id="view-partners">
+    <div class="view-head">
+      <p class="eyebrow">Partners</p>
+      <h1>The people who make it work</h1>
+      <p class="lede">Donors and organisations live in hash tables keyed by ID, so finding one takes about the same time whether there are ten or ten thousand.</p>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Donors</h2>
+          <span class="ds-tag">hash table</span>
+        </div>
+        <div class="partner-list" id="donorList"></div>
+        <details class="add-box">
+          <summary>Register a donor</summary>
+          <form id="donorForm" class="form" autocomplete="off">
+            <label class="field"><span>Name</span><input name="name" maxlength="40" placeholder="e.g. Kabul Restaurant" required></label>
+            <div class="row">
+              <label class="field"><span>Type</span>
+                <select name="type">
+                  <option>Restaurant</option><option>Bakery</option><option>Grocery Store</option><option>Caterer</option><option>Hotel</option>
+                </select>
+              </label>
+              <label class="field"><span>Location</span><select name="location" class="location-select"></select></label>
+            </div>
+            <button class="btn btn-primary" type="submit">Register donor</button>
+          </form>
+        </details>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Organisations</h2>
+          <span class="ds-tag">hash table</span>
+        </div>
+        <div class="partner-list" id="orgList"></div>
+        <details class="add-box">
+          <summary>Register an organisation</summary>
+          <form id="orgForm" class="form" autocomplete="off">
+            <label class="field"><span>Name</span><input name="name" maxlength="40" placeholder="e.g. Bright Future School" required></label>
+            <div class="row">
+              <label class="field"><span>Type</span>
+                <select name="type">
+                  <option>Shelter</option><option>Orphanage</option><option>Food Bank</option><option>Elderly Care</option><option>Student Group</option><option>Community Kitchen</option>
+                </select>
+              </label>
+              <label class="field"><span>Location</span><select name="location" class="location-select"></select></label>
+            </div>
+            <label class="field"><span>People served</span><input type="number" name="people" value="50" min="1" max="100000" required></label>
+            <button class="btn btn-primary" type="submit">Register organisation</button>
+          </form>
+        </details>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head panel-head-wrap">
+        <h2>Inside the hash table</h2>
+        <code class="formula">h(id) = id mod 7</code>
+        <div class="controls">
+          <div class="segmented small" id="bucketMode">
+            <button data-table="donors" class="on">Donors</button>
+            <button data-table="organizations">Organisations</button>
+          </div>
+        </div>
+      </div>
+      <form class="lookup" id="lookupForm">
+        <label>Look up an ID <input type="number" name="id" placeholder="e.g. 108" required></label>
+        <button class="btn btn-outline" type="submit">Search</button>
+        <span id="lookupResult" class="lookup-result"></span>
+      </form>
+      <div class="buckets" id="buckets"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="wrap footer">
+  <span>Smart Food Rescue &amp; Donation Distribution System &middot; C++ backend, data structures built by hand</span>
+  <button class="link-btn" id="resetBtn">Reset to sample data</button>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
