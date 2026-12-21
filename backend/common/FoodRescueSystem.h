@@ -3,12 +3,16 @@
 
 #include <string>
 #include <vector>
-#include "Models.h"
-#include "LinkedList.h"
-#include "Queue.h"
-#include "MinHeap.h"
-#include "HashTable.h"
-#include "Graph.h"
+#include "../Asma_Ibrahimi/Models.h"
+#include "../Aayan_Bin_Yaseen/LinkedList.h"
+#include "../Aayan_Bin_Yaseen/Queue.h"
+#include "../Ahmed_Tariq/MinHeap.h"
+#include "../Asma_Ibrahimi/HashTable.h"
+#include "../Muhammad_Daniyal/Graph.h"
+
+// Names for the map nodes (graph node numbers), so the sample data is readable.
+// The order must match the order of addLocation() calls in buildCityMap().
+enum Place { F10, F8, F7, F6, BLUE_AREA, G11, G10, G9, G8, G6, H12, H9, I10, I8 };
 
 // The answer to every "action" (add donor, serve request, ...)
 struct Result {

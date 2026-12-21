@@ -24,6 +24,9 @@ inline std::string jsonText(const std::string& text) {
 
 inline std::string jsonNumber(int n) { return std::to_string(n); }
 
+// Short name used when building messages: num(5) -> "5"
+inline std::string num(int n) { return std::to_string(n); }
+
 inline std::string jsonBool(bool b) { return b ? "true" : "false"; }
 
 inline std::string jsonNumberArray(const std::vector<int>& values) {

@@ -20,13 +20,13 @@ Then open **http://localhost:8080** in your browser. Press `Ctrl + C` in the ter
 If you don't have `make`:
 
 ```bash
-g++ -std=c++11 -O2 backend/main.cpp backend/FoodRescueSystem.cpp backend/HttpServer.cpp -o foodrescue
+g++ -std=c++11 -O2 backend/*/*.cpp -o foodrescue
 ```
 
 ### Windows (MinGW g++)
 
 ```bash
-g++ -std=c++11 -O2 backend/main.cpp backend/FoodRescueSystem.cpp backend/HttpServer.cpp -o foodrescue.exe -lws2_32
+g++ -std=c++11 -O2 backend/common/main.cpp backend/common/FoodRescueSystem.cpp backend/common/HttpServer.cpp backend/Aayan_Bin_Yaseen/RequestsAndMatching.cpp backend/Asma_Ibrahimi/Partners.cpp backend/Ahmed_Tariq/Pantry.cpp backend/Muhammad_Daniyal/Routes.cpp -o foodrescue.exe -lws2_32
 foodrescue.exe
 ```
 
@@ -38,21 +38,32 @@ Run the program from the project folder so it can find the `frontend/` folder.
 
 ## Folder layout
 
+The C++ backend is split into one folder per team member. Each folder holds the data structures that member explains and the `FoodRescueSystem` methods that use them. `common/` holds the shared parts that nobody needs to present.
+
 ```
 project/
 ├── backend/
-│   ├── LinkedList.h        singly linked list (template)
-│   ├── Queue.h             FIFO queue (template)
-│   ├── MinHeap.h           array-based min-heap (template)
-│   ├── HashTable.h         hash table with separate chaining (template)
-│   ├── Graph.h             weighted graph + Dijkstra's algorithm
-│   ├── Sorting.h           merge sort with a comparator
-│   ├── Models.h            structs: Donor, Organization, FoodItem, Request, Delivery
-│   ├── FoodRescueSystem.h  the main class (all the features)
-│   ├── FoodRescueSystem.cpp
-│   ├── Json.h              helpers to write JSON text
-│   ├── HttpServer.h/.cpp   tiny web server (sockets), not part of the DSA work
-│   └── main.cpp            connects web addresses to FoodRescueSystem functions
+│   ├── Aayan_Bin_Yaseen/        Member 1: Linked List, Queue, matching
+│   │   ├── LinkedList.h            singly linked list (template)
+│   │   ├── Queue.h                 FIFO queue (template)
+│   │   └── RequestsAndMatching.cpp addToLog, addRequest, processNextRequest, processAllRequests
+│   ├── Asma_Ibrahimi/           Member 2: Hash Table, data models
+│   │   ├── HashTable.h             hash table with separate chaining (template)
+│   │   ├── Models.h                structs: Donor, Organization, FoodItem, Request, Delivery
+│   │   └── Partners.cpp            addDonor, addOrganization, lookupJson
+│   ├── Ahmed_Tariq/             Member 3: Min-Heap, Merge Sort
+│   │   ├── MinHeap.h               array-based min-heap (template)
+│   │   ├── Sorting.h               merge sort with a comparator
+│   │   └── Pantry.cpp              sort comparators, addDonation, advanceDay, sortedInventoryJson
+│   ├── Muhammad_Daniyal/        Member 4: Graph, Dijkstra
+│   │   ├── Graph.h                 weighted graph + Dijkstra's algorithm
+│   │   └── Routes.cpp              buildCityMap, recordDelivery, distanceToOrg, routeJson
+│   └── common/                  shared, not part of the DSA presentations
+│       ├── FoodRescueSystem.h      the main class (holds one of each data structure)
+│       ├── FoodRescueSystem.cpp    constructor, sample data, JSON output (stateJson)
+│       ├── Json.h                  helpers to write JSON text
+│       ├── HttpServer.h/.cpp       tiny web server (sockets)
+│       └── main.cpp                connects web addresses to FoodRescueSystem functions
 ├── frontend/
 │   ├── index.html
 │   ├── style.css
@@ -60,6 +71,8 @@ project/
 ├── Makefile
 └── README.md
 ```
+
+`FoodRescueSystem` is still one class. C++ lets a class's methods be defined in several `.cpp` files, so each member's file holds only their own methods.
 
 ---
 
