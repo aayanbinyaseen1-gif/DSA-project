@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 #include <climits>
-#include "LinkedList.h"
-#include "MinHeap.h"
+#include "../Aayan_Bin_Yaseen/LinkedList.h"
+#include "../Ahmed_Tariq/MinHeap.h"
 
 // =============================================================
 //  Weighted, undirected Graph using an Adjacency List

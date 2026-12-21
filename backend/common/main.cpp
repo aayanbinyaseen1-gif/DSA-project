@@ -123,9 +123,10 @@ int main(int argc, char* argv[]) {
     int port = 8080;
     if (argc > 1) port = std::atoi(argv[1]);
 
-    // Works whether you run it from the project folder or from backend/
+    // Works whether you run it from the project folder, backend/ or backend/common/
     string test;
     if (!readFile(frontendFolder + "/index.html", test)) frontendFolder = "../frontend";
+    if (!readFile(frontendFolder + "/index.html", test)) frontendFolder = "../../frontend";
 
     std::cout << "\n  Smart Food Rescue server is running.\n"
               << "  Open  http://localhost:" << port << "  in your browser.\n"
