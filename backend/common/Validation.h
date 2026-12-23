@@ -31,6 +31,9 @@ bool isCategory(const std::string& text);
 bool isDonorType(const std::string& text);
 bool isOrganizationType(const std::string& text);
 
+// "" if the name is fine, or why food called this ("rotten apples") can't be donated
+std::string checkSafeToEat(const std::string& food);
+
 // ---- real-world food rules ----
 bool canDonate(const std::string& donorType, const std::string& category);
 int maxShelfLife(const std::string& category);     // days

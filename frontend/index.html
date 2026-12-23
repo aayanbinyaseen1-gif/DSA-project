@@ -207,22 +207,33 @@
     <div class="view-head">
       <p class="eyebrow">Requests</p>
       <h1>Who's asking for food</h1>
-      <p class="lede">Requests wait in a first-in, first-out queue. Serving the front ticket pulls matching food off the heap, soonest-to-expire first. If batches expire on the same day, the closest donor goes first.</p>
+      <p class="lede">Requests wait in a first-in, first-out queue until they get a ticket. Only requests with a ticket can be delivered, from the Routes page.</p>
     </div>
 
     <div class="panel">
       <div class="panel-head panel-head-wrap">
-        <h2>The queue</h2>
+        <h2>Waiting for a ticket</h2>
         <span class="ds-tag">queue &middot; FIFO</span>
         <div class="controls">
-          <button class="btn btn-primary" id="serveOne">Serve the front ticket</button>
-          <button class="btn btn-outline" id="serveAll">Serve everyone</button>
+          <button class="btn btn-primary" id="ticketOne">Give the front request a ticket</button>
+          <button class="btn btn-outline" id="ticketAll">Give everyone a ticket</button>
         </div>
       </div>
       <div class="conveyor-wrap">
         <div class="conveyor" id="queue"></div>
         <div class="belt"></div>
       </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head panel-head-wrap">
+        <h2>Ready for delivery</h2>
+        <span class="ds-tag">queue &middot; FIFO</span>
+        <div class="controls">
+          <a class="btn btn-outline" href="#routes">Deliver on the Routes page &rarr;</a>
+        </div>
+      </div>
+      <div class="conveyor" id="tickets"></div>
     </div>
 
     <div class="grid grid-requests">

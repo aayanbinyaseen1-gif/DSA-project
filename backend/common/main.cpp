@@ -65,7 +65,7 @@ bool readFile(const string& path, string& contents) {
 
 void serveFile(string path, HttpResponse& res) {
     if (path == "/") path = "/index.html";
-    if (path.find("..") != string::npos) {      // don't allow leaving the folder
+    if (path.empty() || path[0] != '/' || path.find("..") != string::npos) {   // don't allow leaving the folder
         res.status = 400;
         res.body = "Bad path";
         return;
@@ -107,6 +107,10 @@ HttpResponse handleRequest(const HttpRequest& req) {
     } else if (p == "/api/requests" && post) {
         res.body = resultJson(foodSystem.addRequest(numberParam(req, "orgId"), textParam(req, "category"),
                                                     numberParam(req, "quantity")));
+    } else if (p == "/api/ticket" && post) {
+        res.body = resultJson(foodSystem.issueTicket());
+    } else if (p == "/api/ticket-all" && post) {
+        res.body = resultJson(foodSystem.issueAllTickets());
     } else if (p == "/api/process" && post) {
         res.body = resultJson(foodSystem.processNextRequest());
     } else if (p == "/api/process-all" && post) {
@@ -127,16 +131,20 @@ HttpResponse handleRequest(const HttpRequest& req) {
 
 int main(int argc, char* argv[]) {
     int port = 8080;
-    if (argc > 1) port = std::atoi(argv[1]);
+    if (argc > 1) {
+        string text = argv[1];
+        bool digits = !text.empty() && text.size() <= 5 && text.find_first_not_of("0123456789") == string::npos;
+        port = digits ? std::atoi(text.c_str()) : 0;
+        if (port < 1 || port > 65535) {
+            std::cerr << "The port must be a whole number from 1 to 65535, such as 8080.\n";
+            return 1;
+        }
+    }
 
     // Works whether you run it from the project folder, backend/ or backend/common/
     string test;
     if (!readFile(frontendFolder + "/index.html", test)) frontendFolder = "../frontend";
     if (!readFile(frontendFolder + "/index.html", test)) frontendFolder = "../../frontend";
-
-    std::cout << "\n  Smart Food Rescue server is running.\n"
-              << "  Open  http://localhost:" << port << "  in your browser.\n"
-              << "  Press Ctrl+C to stop.\n\n";
 
     if (!startServer(port, handleRequest)) {
         std::cerr << "Server failed to start.\n";

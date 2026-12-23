@@ -4,6 +4,7 @@
 #include <cstring>
 #include <cctype>
 #include <cstdlib>
+#include <exception>
 
 #ifdef _WIN32
     #include <winsock2.h>
@@ -110,7 +111,9 @@ static void handleClient(SocketHandle client, RequestHandler handler) {
     size_t contentLength = 0;
     size_t pos = lower.find("content-length:");
     if (pos != string::npos) {
-        contentLength = (size_t)std::atoi(lower.c_str() + pos + 15);
+        int length = std::atoi(lower.c_str() + pos + 15);
+        if (length < 0 || length > 1000000) return;   // no form here is that big
+        contentLength = (size_t)length;
     }
 
     string body = raw.substr(headerEnd + 4);
@@ -137,7 +140,16 @@ static void handleClient(SocketHandle client, RequestHandler handler) {
     parseParams(body, request.params);   // form data sent with POST
 
     // 4. Let main.cpp decide what to answer
-    HttpResponse response = handler(request);
+    //    If something unexpected goes wrong, report it and keep the server running.
+    HttpResponse response;
+    try {
+        response = handler(request);
+    } catch (const std::exception& error) {
+        std::cerr << "Error: " << error.what() << "\n";
+        response = HttpResponse();
+        response.status = 500;
+        response.body = "{\"ok\":false,\"message\":\"Something went wrong on the server.\",\"field\":\"\"}";
+    }
 
     std::ostringstream out;
     out << "HTTP/1.1 " << response.status << " " << statusText(response.status) << "\r\n"
@@ -174,6 +186,10 @@ bool startServer(int port, RequestHandler handler) {
         return false;
     }
     if (listen(server, 16) < 0) return false;
+
+    std::cout << "\n  Smart Food Rescue server is running.\n"
+              << "  Open  http://localhost:" << port << "  in your browser.\n"
+              << "  Press Ctrl+C to stop.\n" << std::endl;
 
     // Handle one browser request at a time, forever.
     while (true) {

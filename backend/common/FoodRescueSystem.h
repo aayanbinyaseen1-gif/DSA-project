@@ -30,7 +30,8 @@ struct Result {
 //    HashTable<Donor>         donors          -> O(1) lookup by ID
 //    HashTable<Organization>  organizations   -> O(1) lookup by ID
 //    MinHeap<FoodItem>        inventory       -> soonest expiry on top
-//    Queue<Request>           requestQueue    -> first come, first served
+//    Queue<Request>           requestQueue    -> waiting for a ticket, first come first served
+//    Queue<Request>           ticketQueue     -> has a ticket, waiting for delivery
 //    LinkedList<...>          history / log   -> growing records
 //    Graph                    cityMap         -> roads + Dijkstra
 //    Merge sort (Sorting.h)                   -> sorted views
@@ -42,6 +43,7 @@ private:
     HashTable<Organization> organizations;
     MinHeap<FoodItem> inventory;
     Queue<Request> requestQueue;
+    Queue<Request> ticketQueue;
     LinkedList<Request> finishedRequests;
     LinkedList<Delivery> deliveries;
     LinkedList<FoodItem> spoiledItems;
@@ -49,11 +51,12 @@ private:
     Graph cityMap;
 
     int today;
-    int nextDonorId, nextOrgId, nextItemId, nextRequestId, nextDeliveryId;
+    int nextDonorId, nextOrgId, nextItemId, nextRequestId, nextTicketId, nextDeliveryId;
     int unitsDelivered, unitsWasted;
 
     void buildCityMap();
     void loadSampleData();
+    int servingsWaiting(int orgId);
     void addToLog(const std::string& kind, const std::string& text);
     int distanceToOrg(const FoodItem& item, Organization* org);
     void recordDelivery(const Request& request, Organization* org, const FoodItem& item, int amount);
@@ -76,6 +79,8 @@ public:
     Result addOrganization(const std::string& name, const std::string& type, int location, int peopleServed);
     Result addDonation(int donorId, const std::string& name, const std::string& category, int quantity, int expiresInDays);
     Result addRequest(int orgId, const std::string& category, int quantity);
+    Result issueTicket();
+    Result issueAllTickets();
     Result processNextRequest();
     Result processAllRequests();
     Result advanceDay();

@@ -78,10 +78,11 @@ void FoodRescueSystem::recordDelivery(const Request& request, Organization* org,
              " to " + org->name + " (" + kmText(d.distance) + " km).");
 }
 
-// How far this food would travel (shortest route, in metres)
+// How far this food would travel (shortest route, in metres).
+// -1 means it can't get there: unknown donor, or no road.
 int FoodRescueSystem::distanceToOrg(const FoodItem& item, Organization* org) {
     Donor* donor = donors.find(item.donorId);
-    if (donor == nullptr) return 0;
+    if (donor == nullptr) return -1;
     vector<int> path;   // not needed here, we only want the distance
     return cityMap.shortestPath(donor->location, org->location, path);
 }

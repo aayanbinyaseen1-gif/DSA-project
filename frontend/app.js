@@ -459,9 +459,12 @@ $("#shelfLife").addEventListener("input", applyShelfLife);
 function applyRequestLimit() {
   const org = state.organizations.find((o) => o.id === Number($("#requestOrg").value));
   if (!org) return;
-  const max = Math.min(5000, org.peopleServed * state.mealsPerPerson);
-  $("#requestForm [name=quantity]").max = max;
-  $("#requestHint").textContent = `Feeds ${org.peopleServed} people: up to ${max} servings`;
+  const most = Math.min(5000, org.peopleServed * state.mealsPerPerson);
+  const waiting = state.queue.concat(state.tickets).filter((r) => r.orgId === org.id)
+    .reduce((sum, r) => sum + r.quantity - r.fulfilled, 0);
+  $("#requestForm [name=quantity]").max = Math.max(1, most - waiting);
+  $("#requestHint").textContent = `Feeds ${org.peopleServed} people: up to ${most} servings` +
+    (waiting ? `, ${waiting} already waiting` : "");
 }
 $("#requestOrg").addEventListener("change", applyRequestLimit);
 
@@ -485,29 +488,33 @@ $("#donationForm").addEventListener("submit", async (e) => {
 //  Requests
 // ------------------------------------------------------------
 
-function renderRequests() {
-  const q = state.queue;
-  $("#queue").innerHTML = q.length
-    ? q.map((r, i) => {
-        const c = category(r.category);
-        const marker = i === 0 ? "FRONT" : i === q.length - 1 ? "REAR" : "";
-        const cls = [i === 0 ? "front" : "", i === q.length - 1 && i !== 0 ? "rear" : ""].join(" ");
-        const pct = (r.fulfilled / r.quantity) * 100;
-        return `<div class="ticket ${cls}" style="--c:${c.color}; animation-delay:${i * 50}ms">
-          ${marker ? `<span class="ticket-marker">${marker}</span>` : ""}
-          <div class="ticket-top"><span>R-${r.id}</span><span>day ${r.day}</span></div>
-          <h4>${esc(r.orgName)}</h4>
-          <span class="ticket-cat">${catIcon(r.category)}${esc(r.category)}</span>
-          <div class="ticket-bottom">
-            <div class="ticket-progress"><span>${r.fulfilled} / ${r.quantity}</span><span class="status status-${r.status.toLowerCase()}">${r.status}</span></div>
-            <div class="ticket-bar"><i style="width:${pct}%"></i></div>
-          </div>
-        </div>`;
-      }).join("")
-    : `<p class="empty" style="width:100%">The queue is empty. New requests join at the rear.</p>`;
+// One queue drawn front to rear. Requests with a ticket show its number.
+function queueCards(q, emptyText) {
+  if (!q.length) return `<p class="empty" style="width:100%">${emptyText}</p>`;
+  return q.map((r, i) => {
+    const c = category(r.category);
+    const marker = i === 0 ? "FRONT" : i === q.length - 1 ? "REAR" : "";
+    const cls = [i === 0 ? "front" : "", i === q.length - 1 && i !== 0 ? "rear" : ""].join(" ");
+    const pct = (r.fulfilled / r.quantity) * 100;
+    return `<div class="ticket ${cls}" style="--c:${c.color}; animation-delay:${i * 50}ms">
+      ${marker ? `<span class="ticket-marker">${marker}</span>` : ""}
+      <div class="ticket-top"><span>${r.ticket ? `Ticket T-${r.ticket}` : `R-${r.id}`}</span><span>${r.ticket ? `R-${r.id}` : `day ${r.day}`}</span></div>
+      <h4>${esc(r.orgName)}</h4>
+      <span class="ticket-cat">${catIcon(r.category)}${esc(r.category)}</span>
+      <div class="ticket-bottom">
+        <div class="ticket-progress"><span>${r.fulfilled} / ${r.quantity}</span><span class="status status-${r.status.toLowerCase()}">${r.status}</span></div>
+        <div class="ticket-bar"><i style="width:${pct}%"></i></div>
+      </div>
+    </div>`;
+  }).join("");
+}
 
-  $("#serveOne").disabled = !q.length;
-  $("#serveAll").disabled = !q.length;
+function renderRequests() {
+  $("#queue").innerHTML = queueCards(state.queue, "Nobody is waiting for a ticket. New requests join at the rear.");
+  $("#tickets").innerHTML = queueCards(state.tickets, "No tickets yet. Give a request a ticket and it can be delivered.");
+
+  $("#ticketOne").disabled = !state.queue.length;
+  $("#ticketAll").disabled = !state.queue.length;
 
   $("#deliveries").innerHTML = state.deliveries.length
     ? state.deliveries.map(tripCard).join("")
@@ -522,20 +529,20 @@ function renderRequests() {
     : `<tbody><tr><td class="empty">No requests closed yet.</td></tr></tbody>`;
 }
 
-$("#serveOne").addEventListener("click", async () => {
+$("#ticketOne").addEventListener("click", async () => {
   const first = $("#queue .ticket");
   if (first) {
     first.classList.add("leaving");
     await sleep(350);
   }
-  await act("/api/process");
+  await act("/api/ticket");
 });
 
-$("#serveAll").addEventListener("click", async () => {
-  const tickets = $$("#queue .ticket");
-  tickets.forEach((t, i) => setTimeout(() => t.classList.add("leaving"), i * 90));
-  await sleep(Math.min(900, tickets.length * 90 + 250));
-  await act("/api/process-all");
+$("#ticketAll").addEventListener("click", async () => {
+  const cards = $$("#queue .ticket");
+  cards.forEach((t, i) => setTimeout(() => t.classList.add("leaving"), i * 90));
+  await sleep(Math.min(900, cards.length * 90 + 250));
+  await act("/api/ticket-all");
 });
 
 $("#requestForm").addEventListener("submit", async (e) => {
@@ -566,14 +573,18 @@ function renderRoutes() {
   renderMap();
 }
 
-// Who is at the front of the queue, with a button to serve them
+// The ticket at the front, with buttons to deliver. No ticket, no delivery.
 function renderNextUp() {
-  const next = state.queue[0];
+  const next = state.tickets[0];
+  const more = state.tickets.length > 1;
   $("#nextUp").innerHTML = next
-    ? `<p><small>Next in the queue</small><b>${esc(next.orgName)}</b>
+    ? `<p><small>Next ticket: T-${next.ticket}</small><b>${esc(next.orgName)}</b>
          needs ${next.quantity - next.fulfilled} servings of ${esc(next.category)}</p>
-       <button class="btn btn-primary btn-wide" id="sendNext" type="button">Match and send</button>`
-    : `<p><small>Next in the queue</small>Nobody is waiting. <a href="#requests">Add a request</a></p>`;
+       <button class="btn btn-primary btn-wide" id="sendNext" type="button">Match and send</button>
+       ${more ? `<button class="btn btn-outline btn-wide" id="sendAll" type="button">Send all ${state.tickets.length} tickets</button>` : ""}`
+    : state.queue.length
+      ? `<p><small>No tickets ready</small>${plural(state.queue.length, "request")} waiting for a ticket. <a href="#requests">Give a ticket on the Requests page</a></p>`
+      : `<p><small>No tickets ready</small>Nobody is waiting. <a href="#requests">Add a request</a></p>`;
 }
 
 function renderTripList() {
@@ -584,7 +595,7 @@ function renderTripList() {
           <span class="trip-km">${d.distance.toFixed(1)}<small> km</small></span>
           <span class="trip-sub">${esc(d.donorName)} &rarr; ${esc(d.orgName)} &middot; day ${d.day}</span>
         </button>`).join("")
-    : `<p class="empty">No deliveries yet. Send the first one above.</p>`;
+    : `<p class="empty">No deliveries yet.</p>`;
 }
 
 function clearRoute() {
@@ -619,11 +630,11 @@ $("#routeTrips").addEventListener("click", (e) => {
 });
 
 $("#nextUp").addEventListener("click", async (e) => {
-  const btn = e.target.closest("#sendNext");
+  const btn = e.target.closest("#sendNext, #sendAll");
   if (!btn) return;
   btn.disabled = true;
   const newestBefore = state.deliveries.length ? state.deliveries[0].id : 0;
-  await act("/api/process");
+  await act(btn.id === "sendAll" ? "/api/process-all" : "/api/process");
   const newest = state.deliveries[0];
   if (newest && newest.id !== newestBefore) selectTrip(newest.id);
 });

@@ -2,6 +2,7 @@
 #define LINKED_LIST_H
 
 #include <vector>
+#include <stdexcept>
 
 // =============================================================
 //  Singly Linked List
@@ -71,8 +72,9 @@ public:
     }
 
     // O(1): remove the first node and return its value.
-    // Always check isEmpty() before calling this.
+    // An empty list has no first node, so that is an error.
     T popFront() {
+        if (head == nullptr) throw std::underflow_error("popFront on an empty list");
         ListNode<T>* oldHead = head;
         T value = oldHead->data;
         head = head->next;

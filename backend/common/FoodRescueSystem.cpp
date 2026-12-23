@@ -30,6 +30,7 @@ void FoodRescueSystem::reset() {
     organizations.clear();
     inventory.clear();
     requestQueue.clear();
+    ticketQueue.clear();
     finishedRequests.clear();
     deliveries.clear();
     spoiledItems.clear();
@@ -40,6 +41,7 @@ void FoodRescueSystem::reset() {
     nextOrgId = 201;
     nextItemId = 1;
     nextRequestId = 1;
+    nextTicketId = 1;
     nextDeliveryId = 1;
     unitsDelivered = 0;
     unitsWasted = 0;
@@ -134,6 +136,7 @@ string FoodRescueSystem::requestJson(const Request& r) {
            ",\"quantity\":" + num(r.quantity) +
            ",\"fulfilled\":" + num(r.fulfilled) +
            ",\"status\":" + jsonText(r.status) +
+           ",\"ticket\":" + num(r.ticket) +
            ",\"day\":" + num(r.dayMade) + "}";
 }
 
@@ -200,7 +203,7 @@ string FoodRescueSystem::stateJson() {
     s += ",\"itemsInStock\":" + num(inventory.size());
     s += ",\"unitsInStock\":" + num(servingsInStock);
     s += ",\"expiringToday\":" + num(expiringToday);
-    s += ",\"pendingRequests\":" + num(requestQueue.size());
+    s += ",\"pendingRequests\":" + num(requestQueue.size() + ticketQueue.size());
     s += ",\"completedRequests\":" + num(finishedRequests.size());
     s += ",\"deliveries\":" + num(deliveries.size());
     s += ",\"unitsDelivered\":" + num(unitsDelivered);
@@ -291,6 +294,7 @@ string FoodRescueSystem::stateJson() {
 
     // ---- requests (queue) and history (linked lists) ----
     s += ",\"queue\":" + requestArrayJson(requestQueue.toVector());
+    s += ",\"tickets\":" + requestArrayJson(ticketQueue.toVector());
     s += ",\"history\":" + requestArrayJson(finishedRequests.toVector());
 
     s += ",\"deliveries\":[";
