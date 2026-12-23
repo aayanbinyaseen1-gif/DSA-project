@@ -27,6 +27,12 @@ inline std::string jsonNumber(int n) { return std::to_string(n); }
 // Short name used when building messages: num(5) -> "5"
 inline std::string num(int n) { return std::to_string(n); }
 
+// Distances are whole metres inside the graph; people read km: 5470 -> "5.5"
+inline std::string kmText(int metres) {
+    int tenths = (metres + 50) / 100;
+    return num(tenths / 10) + "." + num(tenths % 10);
+}
+
 inline std::string jsonBool(bool b) { return b ? "true" : "false"; }
 
 inline std::string jsonNumberArray(const std::vector<int>& values) {

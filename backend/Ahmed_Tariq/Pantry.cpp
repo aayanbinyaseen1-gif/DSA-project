@@ -6,8 +6,8 @@
 
 #include "../common/FoodRescueSystem.h"
 #include "../common/Json.h"
+#include "../common/Validation.h"
 #include "Sorting.h"
-#include <cctype>
 
 using std::string;
 using std::vector;
@@ -16,13 +16,6 @@ using std::vector;
 //  Comparators for merge sort
 //  Each returns true when `a` should come before `b`.
 // =============================================================
-
-static string lowercase(string text) {
-    for (size_t i = 0; i < text.size(); i++) {
-        text[i] = (char)std::tolower((unsigned char)text[i]);
-    }
-    return text;
-}
 
 static bool expiresSooner(const FoodItem& a, const FoodItem& b) { return a.expiryDay < b.expiryDay; }
 static bool hasMoreServings(const FoodItem& a, const FoodItem& b) { return a.quantity > b.quantity; }
@@ -36,14 +29,25 @@ static bool categoryComesFirst(const FoodItem& a, const FoodItem& b) {
 //  Donations  (Min-Heap insert)
 // =============================================================
 
-Result FoodRescueSystem::addDonation(int donorId, const string& name, const string& category,
+Result FoodRescueSystem::addDonation(int donorId, const string& typedName, const string& category,
                                      int quantity, int expiresInDays) {
     Donor* donor = donors.find(donorId);       // O(1) hash lookup
-    if (donor == nullptr) return Result(false, "That donor does not exist.");
-    if (name.empty()) return Result(false, "What food is it? Please enter a name.");
-    if (category.empty()) return Result(false, "Please choose a category.");
-    if (quantity <= 0 || quantity > 5000) return Result(false, "Quantity must be between 1 and 5000 servings.");
-    if (expiresInDays < 0 || expiresInDays > 60) return Result(false, "Shelf life must be between 0 and 60 days.");
+    if (donor == nullptr) return Result(false, "That donor does not exist.", "donorId");
+
+    // Check everything before the heap is touched (rules are in Validation.cpp)
+    string name = cleanText(typedName);
+    string problem = checkName(name, "the food's name");
+    if (!problem.empty()) return Result(false, problem, "name");
+    if (!isCategory(category)) return Result(false, "Please choose a category.", "category");
+    problem = checkFoodCategory(name, category, donor->type);             // pulao is a cooked meal
+    if (!problem.empty()) return Result(false, problem, "category");
+    problem = checkDonorFood(donor->name, donor->type, category);         // a mart has no kitchen
+    if (!problem.empty()) return Result(false, problem, "category");
+    problem = checkServings(quantity);
+    if (!problem.empty()) return Result(false, problem, "quantity");
+    if (expiresInDays < 0 || expiresInDays > maxShelfLife(category)) {
+        return Result(false, category + " can be kept from 0 to " + num(maxShelfLife(category)) + " days.", "expiresIn");
+    }
 
     FoodItem item;
     item.id = nextItemId++;

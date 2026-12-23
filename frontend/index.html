@@ -130,11 +130,12 @@
     </div>
 
     <div class="grid grid-pantry">
-      <form class="panel form" id="donationForm" autocomplete="off">
+      <form class="panel form" id="donationForm" autocomplete="off" novalidate>
         <h2>Log a donation</h2>
         <label class="field">
           <span>Donated by</span>
           <select name="donorId" id="donationDonor" required></select>
+          <small class="hint" id="donorHint"></small>
         </label>
         <label class="field">
           <span>What is it?</span>
@@ -154,8 +155,8 @@
         </div>
         <label class="field">
           <span>Safe to eat for <b id="shelfLifeOut">2 days</b></span>
-          <input type="range" name="expiresIn" id="shelfLife" min="0" max="14" value="2">
-          <span class="range-scale"><i>today</i><i>1 week</i><i>2 weeks</i></span>
+          <input type="range" name="expiresIn" id="shelfLife" min="0" max="3" value="2">
+          <span class="range-scale"><i>today</i><i id="shelfLifeMax"></i></span>
         </label>
         <button class="btn btn-primary btn-wide" type="submit">Put it on the shelf</button>
       </form>
@@ -225,11 +226,12 @@
     </div>
 
     <div class="grid grid-requests">
-      <form class="panel form" id="requestForm" autocomplete="off">
+      <form class="panel form" id="requestForm" autocomplete="off" novalidate>
         <h2>New request</h2>
         <label class="field">
           <span>Organisation</span>
           <select name="orgId" id="requestOrg" required></select>
+          <small class="hint" id="requestHint"></small>
         </label>
         <div class="field">
           <span>Needs</span>
@@ -276,12 +278,13 @@
 
     <div class="grid grid-routes">
       <div class="panel map-panel">
-        <svg id="map" viewBox="0 0 700 520" role="img" aria-label="City map"></svg>
+        <svg id="map" viewBox="0 0 700 640" role="img" aria-label="Map of Islamabad with donors, organisations and delivery routes"></svg>
         <div class="legend">
           <span><i class="lg lg-donor"></i>Donor</span>
           <span><i class="lg lg-org"></i>Organisation</span>
           <span><i class="lg lg-route"></i>Delivery route</span>
           <span><i class="lg lg-seen"></i>Checked by Dijkstra</span>
+          <span>Numbers are driving km</span>
         </div>
         <div id="routeResult" class="route-result"></div>
       </div>
@@ -329,7 +332,7 @@
         <div class="partner-list" id="donorList"></div>
         <details class="add-box">
           <summary>Register a donor</summary>
-          <form id="donorForm" class="form" autocomplete="off">
+          <form id="donorForm" class="form" autocomplete="off" novalidate>
             <label class="field"><span>Name</span><input name="name" maxlength="40" placeholder="e.g. Kabul Restaurant" required></label>
             <div class="row">
               <label class="field"><span>Type</span>
@@ -352,7 +355,7 @@
         <div class="partner-list" id="orgList"></div>
         <details class="add-box">
           <summary>Register an organisation</summary>
-          <form id="orgForm" class="form" autocomplete="off">
+          <form id="orgForm" class="form" autocomplete="off" novalidate>
             <label class="field"><span>Name</span><input name="name" maxlength="40" placeholder="e.g. Bright Future School" required></label>
             <div class="row">
               <label class="field"><span>Type</span>
@@ -362,7 +365,7 @@
               </label>
               <label class="field"><span>Location</span><select name="location" class="location-select"></select></label>
             </div>
-            <label class="field"><span>People served</span><input type="number" name="people" value="50" min="1" max="100000" required></label>
+            <label class="field"><span>People served</span><input type="number" name="people" value="50" min="1" max="10000" required></label>
             <button class="btn btn-primary" type="submit">Register organisation</button>
           </form>
         </details>
@@ -398,6 +401,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
+<script src="map-data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

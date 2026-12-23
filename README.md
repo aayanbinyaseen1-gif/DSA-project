@@ -26,7 +26,7 @@ g++ -std=c++11 -O2 backend/*/*.cpp -o foodrescue
 ### Windows (MinGW g++)
 
 ```bash
-g++ -std=c++11 -O2 backend/common/main.cpp backend/common/FoodRescueSystem.cpp backend/common/HttpServer.cpp backend/Aayan_Bin_Yaseen/RequestsAndMatching.cpp backend/Asma_Ibrahimi/Partners.cpp backend/Ahmed_Tariq/Pantry.cpp backend/Muhammad_Daniyal/Routes.cpp -o foodrescue.exe -lws2_32
+g++ -std=c++11 -O2 backend/common/main.cpp backend/common/FoodRescueSystem.cpp backend/common/HttpServer.cpp backend/common/Validation.cpp backend/Aayan_Bin_Yaseen/RequestsAndMatching.cpp backend/Asma_Ibrahimi/Partners.cpp backend/Ahmed_Tariq/Pantry.cpp backend/Muhammad_Daniyal/Routes.cpp -o foodrescue.exe -lws2_32
 foodrescue.exe
 ```
 
@@ -61,13 +61,15 @@ project/
 │   └── common/                  shared, not part of the DSA presentations
 │       ├── FoodRescueSystem.h      the main class (holds one of each data structure)
 │       ├── FoodRescueSystem.cpp    constructor, sample data, JSON output (stateJson)
+│       ├── Validation.h/.cpp      input checks and food rules used by every form
 │       ├── Json.h                  helpers to write JSON text
 │       ├── HttpServer.h/.cpp       tiny web server (sockets)
 │       └── main.cpp                connects web addresses to FoodRescueSystem functions
 ├── frontend/
 │   ├── index.html
 │   ├── style.css
-│   └── app.js
+│   ├── app.js
+│   └── map-data.js              real map of Islamabad (generated from OpenStreetMap)
 ├── Makefile
 └── README.md
 ```
@@ -84,7 +86,7 @@ project/
 | **Hash Table** | `HashTable.h` | Donors and organisations, keyed by ID. `h(id) = id mod 7`, with collisions chained in linked lists. | O(1) average lookup |
 | **Queue** | `Queue.h` | Organisations' food requests. First come, first served. | enqueue / dequeue O(1) |
 | **Linked List** | `LinkedList.h` | Hash table buckets, graph adjacency lists, delivery history, closed requests, spoiled food, activity log. | pushFront / pushBack O(1) |
-| **Graph** | `Graph.h` | City map: 14 sectors (nodes) and 23 roads (edges, weight = km), stored as an adjacency list. | O(V + E) space |
+| **Graph** | `Graph.h` | City map: 14 sectors (nodes) and 23 roads (edges, weight = real driving distance in metres), stored as an adjacency list. | O(V + E) space |
 | **Dijkstra's Algorithm** | `Graph.h` → `shortestPath()` | Shortest delivery route from a donor to an organisation, and choosing the closest donor when food expires on the same day. It uses our own MinHeap as the priority queue. | O((V + E) log V) |
 | **Sorting (Merge Sort)** | `Sorting.h` | Sorting the pantry by expiry, servings, name or category, ranking donors by how much they gave, and putting the closest donor first during matching. | O(n log n), stable |
 
@@ -102,6 +104,33 @@ project/
 4. If the request is fully served it goes to the *closed requests* list. If not, it goes to the **back of the queue** to wait for more food.
 
 The **Routes** page lists these deliveries and draws the selected one on the city map. It can also serve the next request, or check the shortest route between any two sectors.
+
+## Input checks and food rules (`Validation.cpp`)
+
+The server checks every form before anything reaches a data structure, and names the field that is wrong so the page can show the message under it.
+
+| Input | Rule |
+|---|---|
+| Names | 3 or more letters, up to 40 characters, no symbols such as `<`. The same donor or organisation can't be registered twice in one sector. |
+| Servings | Whole number from 1 to 5000. A request can be at most 3 servings per person the organisation feeds. |
+| People served | Whole number from 1 to 10000 |
+| Type, category, sector | Must be one of the listed choices |
+
+| Donor type | Can donate |
+|---|---|
+| Restaurant, Caterer | Cooked Meals, Bakery, Dairy |
+| Hotel | Cooked Meals, Bakery, Produce, Dairy |
+| Bakery | Bakery, Packaged |
+| Grocery Store | Bakery, Produce, Dairy, Packaged |
+
+- **Longest shelf life:** Cooked Meals 3 days, Bakery 7, Produce and Dairy 14, Packaged 60.
+- **The name must fit the category.** The last food word it knows decides: "chicken pulao" is a pulao, so it is a cooked meal and a grocery store can't donate it. Foods that are not in the word list are accepted as typed.
+
+## The map
+
+The Routes page draws the graph on a real map of Islamabad. Sector positions, main roads, parks, Rawal Lake and the Margalla Hills come from OpenStreetMap. Each edge's weight is the real driving distance between the two sector centres, rounded to 100 m, and routes follow the actual streets. The data is saved in the project, so no internet is needed.
+
+Map data © OpenStreetMap contributors, available under the [Open Database License](https://www.openstreetmap.org/copyright). Distances were calculated with OSRM.
 
 ## Simulated days
 

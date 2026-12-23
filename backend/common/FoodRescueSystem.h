@@ -18,7 +18,9 @@ enum Place { F10, F8, F7, F6, BLUE_AREA, G11, G10, G9, G8, G6, H12, H9, I10, I8 
 struct Result {
     bool ok;
     std::string message;
-    Result(bool isOk, const std::string& msg) : ok(isOk), message(msg) {}
+    std::string field;   // when input is wrong: the form field to fix
+    Result(bool isOk, const std::string& msg, const std::string& badField = "")
+        : ok(isOk), message(msg), field(badField) {}
 };
 
 // =============================================================
