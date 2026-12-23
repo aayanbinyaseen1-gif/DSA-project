@@ -788,3 +788,5 @@ main.wrap{padding-top:24px}
 .field.bad .stepper input{border:0}
 .chip input:disabled + span{opacity:.42;cursor:not-allowed;text-decoration:line-through}
 .chip input:disabled + span:hover{border-color:var(--line)}
+.controls a.btn{text-decoration:none}
+.controls a.btn:not(:hover){color:var(--ink)}

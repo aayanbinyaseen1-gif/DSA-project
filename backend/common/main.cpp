@@ -107,6 +107,10 @@ HttpResponse handleRequest(const HttpRequest& req) {
     } else if (p == "/api/requests" && post) {
         res.body = resultJson(foodSystem.addRequest(numberParam(req, "orgId"), textParam(req, "category"),
                                                     numberParam(req, "quantity")));
+    } else if (p == "/api/ticket" && post) {
+        res.body = resultJson(foodSystem.issueTicket());
+    } else if (p == "/api/ticket-all" && post) {
+        res.body = resultJson(foodSystem.issueAllTickets());
     } else if (p == "/api/process" && post) {
         res.body = resultJson(foodSystem.processNextRequest());
     } else if (p == "/api/process-all" && post) {

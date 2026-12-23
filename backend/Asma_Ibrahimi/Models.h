@@ -49,6 +49,7 @@ struct Request {
     int fulfilled;          // servings delivered so far
     std::string status;     // Waiting, Partial, Completed
     int dayMade;
+    int ticket;             // 0 = no ticket yet, so it can't be delivered
 };
 
 struct Delivery {

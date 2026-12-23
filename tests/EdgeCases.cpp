@@ -153,15 +153,21 @@ static void testRequests() {
     check("one request over the limit (30 people, 91 servings)", !s.addRequest(204, "Dairy", 91).ok);
     check("several requests that add up to the limit", s.addRequest(204, "Dairy", 75).ok);   // 15 already waiting
     check("one more serving after that is refused", !s.addRequest(204, "Dairy", 1).ok);
+    check("no delivery before a ticket is given", !s.processNextRequest().ok && !s.processAllRequests().ok);
+    check("giving one ticket allows exactly one delivery", s.issueTicket().ok && s.processNextRequest().ok && !s.processNextRequest().ok);
+    check("giving everyone a ticket", s.issueAllTickets().ok);
+    check("no requests left: no ticket to give", !s.issueTicket().ok && !s.issueAllTickets().ok);
+    check("requests with a ticket still count towards the limit", !s.addRequest(204, "Dairy", 1).ok);
     check("serving everyone when food runs out does not loop forever", s.processAllRequests().ok);
-    check("no matching food: the request goes back in the queue", !s.processNextRequest().ok);
+    check("no matching food: the request keeps its ticket and waits", !s.processNextRequest().ok);
 
     FoodRescueSystem t;
+    t.issueAllTickets();
     t.processAllRequests();
     check("serving an empty queue", !t.processNextRequest().ok && !t.processAllRequests().ok);
     for (int day = 0; day < 60; day++) t.advanceDay();
     check("closing the day with an empty pantry", t.advanceDay().ok);
-    check("a request when the pantry is empty just waits", t.addRequest(201, "Dairy", 5).ok && !t.processNextRequest().ok);
+    check("a request when the pantry is empty just waits", t.addRequest(201, "Dairy", 5).ok && t.issueTicket().ok && !t.processNextRequest().ok);
 }
 
 static void testPartners() {

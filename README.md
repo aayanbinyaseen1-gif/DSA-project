@@ -84,7 +84,7 @@ project/
 |---|---|---|---|
 | **Min-Heap** | `MinHeap.h` | The pantry. Food that expires soonest is always at the root, so it is handed out first. Closing a day pops expired food off the top. | insert / extractMin O(log n), peek O(1) |
 | **Hash Table** | `HashTable.h` | Donors and organisations, keyed by ID. `h(id) = id mod 7`, with collisions chained in linked lists. | O(1) average lookup |
-| **Queue** | `Queue.h` | Organisations' food requests. First come, first served. | enqueue / dequeue O(1) |
+| **Queue** | `Queue.h` | Two queues, both first come, first served: requests waiting for a ticket, and tickets waiting for delivery. | enqueue / dequeue O(1) |
 | **Linked List** | `LinkedList.h` | Hash table buckets, graph adjacency lists, delivery history, closed requests, spoiled food, activity log. | pushFront / pushBack O(1) |
 | **Graph** | `Graph.h` | City map: 14 sectors (nodes) and 23 roads (edges, weight = real driving distance in metres), stored as an adjacency list. | O(V + E) space |
 | **Dijkstra's Algorithm** | `Graph.h` → `shortestPath()` | Shortest delivery route from a donor to an organisation, and choosing the closest donor when food expires on the same day. It uses our own MinHeap as the priority queue. | O((V + E) log V) |
@@ -94,16 +94,18 @@ project/
 
 ## How matching works (`processNextRequest`)
 
-1. Take the request at the **front of the queue**.
+A request first gets a **ticket** on the Requests page (`issueTicket`), which moves it from the request queue to the ticket queue. Only requests with a ticket can be delivered from the Routes page.
+
+1. Take the request at the **front of the ticket queue**.
 2. Use `extractMin()` to take every batch with the **soonest expiry day** off the **heap**.
    - If a batch's category doesn't match, keep it aside in a linked list.
    - For the ones that match, find the distance from each donor to the organisation with **Dijkstra**, then **merge sort** them so the closest donor goes first.
    - Give out as much as needed in that order. Each handover becomes a **delivery**.
    - If more food is still needed, repeat with the next expiry day. Leftovers go back into the heap.
 3. Put all skipped items back into the heap.
-4. If the request is fully served it goes to the *closed requests* list. If not, it goes to the **back of the queue** to wait for more food.
+4. If the request is fully served it goes to the *closed requests* list. If not, it keeps its ticket and goes to the **back of the ticket queue** to wait for more food.
 
-The **Routes** page lists these deliveries and draws the selected one on the city map. It can also serve the next request, or check the shortest route between any two sectors.
+The **Routes** page lists these deliveries and draws the selected one on the city map. It can also deliver the next ticket, or check the shortest route between any two sectors.
 
 ## Input checks and food rules (`Validation.cpp`)
 
@@ -159,8 +161,10 @@ The **Close the day** button moves the clock forward one day. Any food whose exp
 | POST | `/api/organizations` | `name, type, location, people` |
 | POST | `/api/donations` | `donorId, name, category, quantity, expiresIn` |
 | POST | `/api/requests` | `orgId, category, quantity` |
-| POST | `/api/process` | serve the front request |
-| POST | `/api/process-all` | serve every request in the queue once |
+| POST | `/api/ticket` | give the front request a ticket |
+| POST | `/api/ticket-all` | give every waiting request a ticket |
+| POST | `/api/process` | deliver the front ticket |
+| POST | `/api/process-all` | deliver every ticket once |
 | POST | `/api/next-day` | advance one day, remove expired food |
 | POST | `/api/reset` | go back to the sample data |
 
