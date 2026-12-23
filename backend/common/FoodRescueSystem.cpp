@@ -1,7 +1,7 @@
 #include "FoodRescueSystem.h"
 #include "../Ahmed_Tariq/Sorting.h"
 #include "Json.h"
-#include <cctype>
+#include "Validation.h"
 
 using std::string;
 using std::vector;
@@ -147,7 +147,7 @@ string FoodRescueSystem::deliveryJson(const Delivery& d) {
            ",\"food\":" + jsonText(d.foodName) +
            ",\"category\":" + jsonText(d.category) +
            ",\"quantity\":" + num(d.quantity) +
-           ",\"distance\":" + num(d.distance) +
+           ",\"distance\":" + kmText(d.distance) +
            ",\"route\":" + jsonNumberArray(d.route) +
            ",\"day\":" + num(d.day) + "}";
 }
@@ -207,6 +207,27 @@ string FoodRescueSystem::stateJson() {
     s += ",\"unitsWasted\":" + num(unitsWasted);
     s += "}";
 
+    // ---- the rules the forms follow (see Validation.cpp) ----
+    s += ",\"donorRules\":{";
+    for (size_t t = 0; t < donorTypes().size(); t++) {
+        if (t > 0) s += ",";
+        s += jsonText(donorTypes()[t]) + ":[";
+        bool first = true;
+        for (size_t c = 0; c < foodCategories().size(); c++) {
+            if (!canDonate(donorTypes()[t], foodCategories()[c])) continue;
+            if (!first) s += ",";
+            first = false;
+            s += jsonText(foodCategories()[c]);
+        }
+        s += "]";
+    }
+    s += "},\"shelfLife\":{";
+    for (size_t c = 0; c < foodCategories().size(); c++) {
+        if (c > 0) s += ",";
+        s += jsonText(foodCategories()[c]) + ":" + num(maxShelfLife(foodCategories()[c]));
+    }
+    s += "},\"mealsPerPerson\":" + num(MEALS_PER_PERSON);
+
     // ---- city map (graph) ----
     s += ",\"locations\":[";
     for (int i = 0; i < cityMap.size(); i++) {
@@ -221,7 +242,7 @@ string FoodRescueSystem::stateJson() {
             if (road->data.to < i) continue;   // each road is stored twice; print it once
             if (!firstRoad) s += ",";
             firstRoad = false;
-            s += "{\"from\":" + num(i) + ",\"to\":" + num(road->data.to) + ",\"km\":" + num(road->data.weight) + "}";
+            s += "{\"from\":" + num(i) + ",\"to\":" + num(road->data.to) + ",\"km\":" + kmText(road->data.weight) + "}";
         }
     }
     s += "]";

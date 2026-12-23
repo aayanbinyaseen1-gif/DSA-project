@@ -59,7 +59,7 @@ struct Delivery {
     std::string foodName;
     std::string category;
     int quantity;
-    int distance;           // km, from Dijkstra
+    int distance;           // metres, from Dijkstra
     std::vector<int> route; // places along the way
     int day;
 };

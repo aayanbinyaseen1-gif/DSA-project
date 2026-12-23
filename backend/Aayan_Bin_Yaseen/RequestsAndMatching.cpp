@@ -6,6 +6,7 @@
 
 #include "../common/FoodRescueSystem.h"
 #include "../common/Json.h"
+#include "../common/Validation.h"
 #include "../Ahmed_Tariq/Sorting.h"
 
 using std::string;
@@ -14,7 +15,7 @@ using std::vector;
 // A batch of food that could be used for a request
 struct Candidate {
     FoodItem item;
-    int distance;    // km from its donor to the organisation
+    int distance;    // metres from its donor to the organisation
 };
 static bool closerDonor(const Candidate& a, const Candidate& b) { return a.distance < b.distance; }
 
@@ -32,9 +33,15 @@ void FoodRescueSystem::addToLog(const string& kind, const string& text) {
 
 Result FoodRescueSystem::addRequest(int orgId, const string& category, int quantity) {
     Organization* org = organizations.find(orgId);
-    if (org == nullptr) return Result(false, "That organisation does not exist.");
-    if (category.empty()) return Result(false, "Please choose what kind of food is needed.");
-    if (quantity <= 0 || quantity > 5000) return Result(false, "Quantity must be between 1 and 5000 servings.");
+    if (org == nullptr) return Result(false, "That organisation does not exist.", "orgId");
+    if (!isCategory(category)) return Result(false, "Please choose what kind of food is needed.", "category");
+    string problem = checkServings(quantity);
+    if (!problem.empty()) return Result(false, problem, "quantity");
+    int most = org->peopleServed * MEALS_PER_PERSON;     // don't let one request empty the pantry
+    if (quantity > most) {
+        return Result(false, org->name + " feeds " + num(org->peopleServed) + " people, so it can ask for up to " +
+                      num(most) + " servings at a time.", "quantity");
+    }
 
     Request r;
     r.id = nextRequestId++;

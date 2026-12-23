@@ -26,12 +26,18 @@ string textParam(const HttpRequest& req, const string& key) {
 
 int numberParam(const HttpRequest& req, const string& key) {
     string value = textParam(req, key);
-    if (value.empty()) return -1;
+    // Only whole numbers count: "", "12abc", "2.5" and "-3" all give -1,
+    // which every function rejects.
+    if (value.empty() || value.size() > 9) return -1;
+    for (size_t i = 0; i < value.size(); i++) {
+        if (value[i] < '0' || value[i] > '9') return -1;
+    }
     return std::atoi(value.c_str());
 }
 
 string resultJson(const Result& result) {
-    return "{\"ok\":" + jsonBool(result.ok) + ",\"message\":" + jsonText(result.message) + "}";
+    return "{\"ok\":" + jsonBool(result.ok) + ",\"message\":" + jsonText(result.message) +
+           ",\"field\":" + jsonText(result.field) + "}";
 }
 
 // ---------- static files (index.html, style.css, app.js) ----------

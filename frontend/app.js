@@ -87,6 +87,47 @@ async function act(url, data) {
   return result;
 }
 
+// Sends a form. The server checks every value (Validation.cpp); if one is
+// wrong it names the field, and the message is shown right under it.
+async function submitForm(form, url) {
+  clearErrors(form);
+  const button = form.querySelector("[type=submit]");
+  button.disabled = true;   // a double click must not send it twice
+  try {
+    const result = await act(url, Object.fromEntries(new FormData(form)));
+    if (!result.ok && result.field) showError(form, result.field, result.message);
+    return result;
+  } catch (err) {
+    toast("Can't reach the C++ server. Is ./foodrescue running?", false);
+    return { ok: false };
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function showError(form, fieldName, message) {
+  const input = form.querySelector(`[name="${fieldName}"]`);
+  const box = input && input.closest(".field");
+  if (!box) return;
+  box.classList.add("bad");
+  box.insertAdjacentHTML("beforeend", `<small class="field-error" role="alert">${esc(message)}</small>`);
+  const target = input.type === "radio" ? form.querySelector(`[name="${fieldName}"]:checked`) || input : input;
+  target.setAttribute("aria-invalid", "true");
+  target.focus();
+}
+
+function clearErrors(scope) {
+  scope.querySelectorAll(".field-error").forEach((el) => el.remove());
+  scope.querySelectorAll(".field.bad").forEach((el) => el.classList.remove("bad"));
+  scope.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
+}
+
+// Fixing a field removes its message
+document.addEventListener("input", (e) => {
+  const box = e.target.closest(".field.bad");
+  if (box) clearErrors(box.parentElement);
+});
+
 function toast(message, ok = true) {
   const el = $("#toast");
   el.textContent = message;
@@ -215,7 +256,7 @@ function tripCard(d) {
   const path = d.route.map((id) => `<span>${esc(locName(id))}</span>`).join("<i>&rarr;</i>");
   return `<div class="trip">
     <span class="trip-title"><span class="q">${d.quantity}&times;</span> ${esc(d.food)}</span>
-    <span class="trip-km">${d.distance}<small> km</small></span>
+    <span class="trip-km">${d.distance.toFixed(1)}<small> km</small></span>
     <span class="trip-sub">${esc(d.donorName)} &rarr; ${esc(d.orgName)} &middot; day ${d.day}</span>
     <div class="trip-path">${path}<button class="map-btn" data-trip="${d.id}">Show on map</button></div>
   </div>`;
@@ -250,6 +291,8 @@ function renderPantryForms() {
   fillSelect($("#routeTo"), places);
   if (ui.routeFrom !== null) $("#routeFrom").value = ui.routeFrom;
   if (ui.routeTo !== null) $("#routeTo").value = ui.routeTo;
+  applyDonorRules();
+  applyRequestLimit();
 }
 
 let shelfItems = [];
@@ -377,27 +420,65 @@ function renderSpoiled() {
     : `<p class="empty">Nothing has gone to waste. Close a day without serving the queue to see what happens.</p>`;
 }
 
-// Shelf-life slider label
-$("#shelfLife").addEventListener("input", (e) => {
-  const v = Number(e.target.value);
+// The donation form only offers what the chosen donor can really give, and
+// only as many days as that kind of food keeps. The rules come from the server.
+function applyDonorRules() {
+  const donor = state.donors.find((d) => d.id === Number($("#donationDonor").value));
+  if (!donor) return;
+  const allowed = state.donorRules[donor.type] || [];
+  const chips = $$("#donationCategory input");
+  chips.forEach((chip) => {
+    chip.disabled = !allowed.includes(chip.value);
+    chip.closest(".chip").title = chip.disabled ? `A ${donor.type.toLowerCase()} can't donate ${chip.value.toLowerCase()}` : "";
+  });
+  const checked = chips.find((c) => c.checked);
+  if (!checked || checked.disabled) {
+    const first = chips.find((c) => !c.disabled);
+    if (first) first.checked = true;
+  }
+  $("#donorHint").textContent = `${donor.type}: can give ${allowed.join(", ").toLowerCase()}`;
+  applyShelfLife();
+}
+
+function applyShelfLife() {
+  const chip = $("#donationCategory input:checked");
+  if (!chip) return;
+  const max = state.shelfLife[chip.value];
+  const slider = $("#shelfLife");
+  slider.max = max;         // the browser lowers the value if it is now too high
+  const v = Number(slider.value);
   $("#shelfLifeOut").textContent = v === 0 ? "today only" : plural(v, "day");
-});
+  $("#shelfLifeMax").textContent = `${max} days`;
+}
+
+$("#donationDonor").addEventListener("change", applyDonorRules);
+$("#donationCategory").addEventListener("change", applyShelfLife);
+$("#shelfLife").addEventListener("input", applyShelfLife);
+
+// An organisation can ask for a few meals per person, not more
+function applyRequestLimit() {
+  const org = state.organizations.find((o) => o.id === Number($("#requestOrg").value));
+  if (!org) return;
+  const max = Math.min(5000, org.peopleServed * state.mealsPerPerson);
+  $("#requestForm [name=quantity]").max = max;
+  $("#requestHint").textContent = `Feeds ${org.peopleServed} people: up to ${max} servings`;
+}
+$("#requestOrg").addEventListener("change", applyRequestLimit);
 
 // Plus / minus buttons on number fields
 document.addEventListener("click", (e) => {
   const btn = e.target.closest(".stepper button");
   if (!btn) return;
   const input = btn.parentElement.querySelector("input");
-  input.value = Math.max(1, (Number(input.value) || 0) + Number(btn.dataset.step));
+  const next = (Number(input.value) || 0) + Number(btn.dataset.step);
+  input.value = Math.min(Number(input.max), Math.max(1, next));
+  input.dispatchEvent(new Event("input", { bubbles: true }));
 });
 
 $("#donationForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const form = e.target;
-  const data = Object.fromEntries(new FormData(form));
-  if (!data.category) { toast("Pick a category first.", false); return; }
-  const result = await act("/api/donations", data);
-  if (result.ok) form.querySelector("[name=name]").value = "";
+  const result = await submitForm(e.target, "/api/donations");
+  if (result.ok) e.target.querySelector("[name=name]").value = "";
 });
 
 // ------------------------------------------------------------
@@ -459,9 +540,8 @@ $("#serveAll").addEventListener("click", async () => {
 
 $("#requestForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const data = Object.fromEntries(new FormData(e.target));
-  if (!data.category) { toast("Pick what kind of food is needed.", false); return; }
-  await act("/api/requests", data);
+  const result = await submitForm(e.target, "/api/requests");
+  if (!result.ok) return;
   const queue = $("#queue");
   queue.scrollTo({ left: queue.scrollWidth, behavior: "smooth" });
 });
@@ -501,7 +581,7 @@ function renderTripList() {
     ? state.deliveries.map((d) => `
         <button type="button" class="trip trip-pick ${d.id === ui.tripId ? "on" : ""}" data-trip="${d.id}" aria-pressed="${d.id === ui.tripId}">
           <span class="trip-title"><span class="q">${d.quantity}&times;</span> ${esc(d.food)}</span>
-          <span class="trip-km">${d.distance}<small> km</small></span>
+          <span class="trip-km">${d.distance.toFixed(1)}<small> km</small></span>
           <span class="trip-sub">${esc(d.donorName)} &rarr; ${esc(d.orgName)} &middot; day ${d.day}</span>
         </button>`).join("")
     : `<p class="empty">No deliveries yet. Send the first one above.</p>`;
@@ -574,33 +654,63 @@ function mapName(name, place, y, cls) {
   return `<text class="map-name ${cls}" x="${x}" y="${y}" text-anchor="${anchor}">${esc(name)}</text>`;
 }
 
+// ---- the real map behind the graph (data in map-data.js) ----
+
+function baseMap() {
+  const m = ISLAMABAD;
+  const sectors = m.sectors.map(([name, x, y]) => `<text class="bg-sector" x="${x}" y="${y}">${name}</text>`).join("");
+  return `<path class="hills" d="${m.hills}"/>
+    <path class="park" d="${m.parks}"/>
+    <path class="water" d="${m.water}"/>
+    <path class="street street-3" d="${m.secondary}"/>
+    <path class="street street-2" d="${m.primary}"/>
+    <path class="street street-1" d="${m.trunk}"/>
+    ${sectors}
+    <text class="hills-label" x="150" y="52">Margalla Hills</text>
+    <text class="park-label" x="212" y="262">F-9 Park</text>
+    <text class="water-label" x="682" y="252" text-anchor="end">Rawal Lake</text>
+    <text class="map-credit" x="694" y="634" text-anchor="end">Map data &copy; OpenStreetMap contributors</text>`;
+}
+
+// The street points from one sector to the next, in driving order
+function streetPath(from, to) {
+  const a = state.locations[from], b = state.locations[to];
+  const forward = ISLAMABAD.links[`${a.name}|${b.name}`];
+  if (forward) return forward;
+  const backward = ISLAMABAD.links[`${b.name}|${a.name}`];
+  return backward ? backward.slice().reverse() : [[a.x, a.y], [b.x, b.y]];
+}
+
+function pathD(points) {
+  return points.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(" ");
+}
+
 function renderMap() {
   const L = state.locations;
   let out = "";
 
-  // Margalla hills along the top (decoration)
-  out += `<path class="hills" d="M0 0 H700 V44 C640 70 600 40 540 58 C480 76 440 42 380 60 C320 78 270 46 210 62 C150 78 90 48 0 66 Z"/>
-          <path class="hills-2" d="M0 0 H700 V22 C620 40 560 18 500 32 C430 48 380 20 320 34 C250 50 180 22 110 38 C70 46 30 30 0 40 Z"/>
-          <text class="hills-label" x="684" y="30" text-anchor="end">Margalla Hills</text>`;
+  out += baseMap();
 
-  // Roads
+  // Roads of the graph, drawn along the real streets
   state.roads.forEach((r) => {
-    const a = L[r.from], b = L[r.to];
-    out += `<line class="road-outer" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>
-            <line class="road-inner" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
+    const d = pathD(streetPath(r.from, r.to));
+    out += `<path class="road-outer" d="${d}"/><path class="road-inner" d="${d}"/>`;
   });
+
   // Route (drawn under the km labels so they stay readable)
   let van = "";
   if (ui.route && ui.route.path.length > 1) {
-    const d = ui.route.path.map((id, i) => `${i ? "L" : "M"}${L[id].x} ${L[id].y}`).join(" ");
+    const stops = ui.route.path;
+    let points = [];
+    for (let i = 1; i < stops.length; i++) points = points.concat(streetPath(stops[i - 1], stops[i]));
+    const d = pathD(points);
     out += `<path class="route-line" id="routeLine" d="${d}"/>`;
-    van = `<circle class="van" r="8"><animateMotion dur="${Math.max(1.6, ui.route.path.length * 0.6)}s" repeatCount="indefinite" path="${d}"/></circle>`;
+    van = `<circle class="van" r="8"><animateMotion dur="${Math.max(2, ui.route.distance * 0.35)}s" repeatCount="indefinite" path="${d}"/></circle>`;
   }
 
   state.roads.forEach((r) => {
-    const a = L[r.from], b = L[r.to];
-    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    out += `<g class="road-km"><rect x="${mx - 15}" y="${my - 9}" width="30" height="17" rx="8"/><text x="${mx}" y="${my + 3.5}">${r.km}km</text></g>`;
+    const [mx, my] = ISLAMABAD.labels[`${L[r.from].name}|${L[r.to].name}`] || [(L[r.from].x + L[r.to].x) / 2, (L[r.from].y + L[r.to].y) / 2];
+    out += `<g class="road-km"><rect x="${mx - 13}" y="${my - 8}" width="26" height="15" rx="7"/><text x="${mx}" y="${my + 3}">${r.km.toFixed(1)}</text></g>`;
   });
   out += van;
 
@@ -668,7 +778,7 @@ async function planRoute() {
   const legs = [];
   for (let i = 1; i < res.path.length; i++) {
     const a = res.path[i - 1], b = res.path[i];
-    legs.push(`<li><b>${esc(locName(a))} &rarr; ${esc(locName(b))}</b><span>${roadKm(a, b)} km</span></li>`);
+    legs.push(`<li><b>${esc(locName(a))} &rarr; ${esc(locName(b))}</b><span>${roadKm(a, b).toFixed(1)} km</span></li>`);
   }
   const trip = state.deliveries.find((d) => d.id === ui.tripId);
   const stops = res.path.length - 2;
@@ -680,7 +790,7 @@ async function planRoute() {
         <h3>${trip ? `${trip.quantity} servings of ${esc(trip.food)}` : places}</h3>
         <p class="route-sub">${trip ? `${esc(trip.donorName)} to ${esc(trip.orgName)} &middot; request R-${trip.requestId} &middot; ` : ""}${how}</p>
       </div>
-      <div class="route-km">${res.distance}<small>km</small></div>
+      <div class="route-km">${res.distance.toFixed(1)}<small>km</small></div>
     </div>
     ${legs.length ? `<ol class="legs">${legs.join("")}</ol>` : `<p class="note">No driving needed: both are in ${esc(locName(from))}.</p>`}
     <details class="how">
@@ -703,6 +813,8 @@ $("#map").addEventListener("click", (e) => {
     $("#routeFrom").value = id;
     renderMap();
     toast(`Start: ${locName(id)}. Now click the destination.`);
+  } else if (id === ui.routeFrom) {
+    toast("That's the start. Pick a different destination.", false);
   } else {
     ui.routeTo = id;
     planRoute();
@@ -710,8 +822,10 @@ $("#map").addEventListener("click", (e) => {
 });
 
 $("#findRoute").addEventListener("click", () => {
-  ui.routeFrom = Number($("#routeFrom").value);
-  ui.routeTo = Number($("#routeTo").value);
+  const from = Number($("#routeFrom").value), to = Number($("#routeTo").value);
+  if (from === to) { toast("Pick two different sectors.", false); return; }
+  ui.routeFrom = from;
+  ui.routeTo = to;
   planRoute();
 });
 
@@ -775,8 +889,9 @@ $("#bucketMode").addEventListener("click", (e) => {
 // Hash lookup: the server tells us the bucket and how many nodes it checked
 $("#lookupForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const id = Number(new FormData(e.target).get("id"));
-  const res = await getJSON(`/api/lookup?table=${ui.bucketTable}&id=${id}`);
+  const id = new FormData(e.target).get("id").trim();
+  const res = await getJSON(`/api/lookup?table=${ui.bucketTable}&id=${encodeURIComponent(id)}`);
+  if (!res.ok) { $("#lookupResult").textContent = res.message; return; }
   renderBuckets();
 
   const row = $(`.bucket[data-b="${res.bucket}"]`);
@@ -798,13 +913,13 @@ $("#lookupForm").addEventListener("submit", async (e) => {
 
 $("#donorForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const result = await act("/api/donors", Object.fromEntries(new FormData(e.target)));
+  const result = await submitForm(e.target, "/api/donors");
   if (result.ok) e.target.reset();
 });
 
 $("#orgForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const result = await act("/api/organizations", Object.fromEntries(new FormData(e.target)));
+  const result = await submitForm(e.target, "/api/organizations");
   if (result.ok) e.target.reset();
 });
 

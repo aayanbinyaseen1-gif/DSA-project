@@ -11,46 +11,46 @@ using std::string;
 using std::vector;
 
 void FoodRescueSystem::buildCityMap() {
-    // name, x, y   (x/y are only for drawing the map)
-    cityMap.addLocation("F-10", 170, 135);
-    cityMap.addLocation("F-8", 320, 125);
-    cityMap.addLocation("F-7", 445, 115);
-    cityMap.addLocation("F-6", 565, 105);
-    cityMap.addLocation("Blue Area", 530, 195);
-    cityMap.addLocation("G-11", 85, 245);
-    cityMap.addLocation("G-10", 200, 250);
-    cityMap.addLocation("G-9", 320, 260);
-    cityMap.addLocation("G-8", 440, 270);
-    cityMap.addLocation("G-6", 625, 225);
-    cityMap.addLocation("H-12", 110, 375);
-    cityMap.addLocation("H-9", 360, 375);
-    cityMap.addLocation("I-10", 220, 465);
-    cityMap.addLocation("I-8", 460, 465);
+    // name, x, y   (x/y are the sector's real position on the drawn map)
+    cityMap.addLocation("F-10", 141, 307);
+    cityMap.addLocation("F-8", 302, 191);
+    cityMap.addLocation("F-7", 383, 139);
+    cityMap.addLocation("F-6", 469, 91);
+    cityMap.addLocation("Blue Area", 422, 182);
+    cityMap.addLocation("G-11", 102, 443);
+    cityMap.addLocation("G-10", 200, 390);
+    cityMap.addLocation("G-9", 272, 332);
+    cityMap.addLocation("G-8", 358, 278);
+    cityMap.addLocation("G-6", 528, 168);
+    cityMap.addLocation("H-12", 69, 588);
+    cityMap.addLocation("H-9", 326, 419);
+    cityMap.addLocation("I-10", 289, 564);
+    cityMap.addLocation("I-8", 466, 442);
 
-    // roads with distance in km
-    cityMap.addRoad(F10, F8, 4);
-    cityMap.addRoad(F8, F7, 3);
-    cityMap.addRoad(F7, F6, 2);
-    cityMap.addRoad(F7, BLUE_AREA, 2);
-    cityMap.addRoad(F6, BLUE_AREA, 3);
-    cityMap.addRoad(F6, G6, 4);
-    cityMap.addRoad(BLUE_AREA, G6, 2);
-    cityMap.addRoad(BLUE_AREA, G8, 2);
-    cityMap.addRoad(F10, G10, 3);
-    cityMap.addRoad(F10, G11, 4);
-    cityMap.addRoad(F8, G9, 3);
-    cityMap.addRoad(G11, G10, 2);
-    cityMap.addRoad(G10, G9, 3);
-    cityMap.addRoad(G9, G8, 3);
-    cityMap.addRoad(G8, G6, 5);
-    cityMap.addRoad(G11, H12, 3);
-    cityMap.addRoad(H12, H9, 8);
-    cityMap.addRoad(H12, I10, 6);
-    cityMap.addRoad(G9, H9, 3);
-    cityMap.addRoad(G8, H9, 4);
-    cityMap.addRoad(H9, I10, 4);
-    cityMap.addRoad(H9, I8, 3);
-    cityMap.addRoad(I10, I8, 6);
+    // roads with their real driving distance in metres
+    cityMap.addRoad(F10, F8, 5500);
+    cityMap.addRoad(F8, F7, 2800);
+    cityMap.addRoad(F7, F6, 2300);
+    cityMap.addRoad(F7, BLUE_AREA, 3000);
+    cityMap.addRoad(F6, BLUE_AREA, 3200);
+    cityMap.addRoad(F6, G6, 2600);
+    cityMap.addRoad(BLUE_AREA, G6, 3100);
+    cityMap.addRoad(BLUE_AREA, G8, 3100);
+    cityMap.addRoad(F10, G10, 4100);
+    cityMap.addRoad(F10, G11, 4000);
+    cityMap.addRoad(F8, G9, 4300);
+    cityMap.addRoad(G11, G10, 2400);
+    cityMap.addRoad(G10, G9, 2100);
+    cityMap.addRoad(G9, G8, 2200);
+    cityMap.addRoad(G8, G6, 4800);
+    cityMap.addRoad(G11, H12, 5700);
+    cityMap.addRoad(H12, H9, 9500);
+    cityMap.addRoad(H12, I10, 5700);
+    cityMap.addRoad(G9, H9, 3900);
+    cityMap.addRoad(G8, H9, 4200);
+    cityMap.addRoad(H9, I10, 5900);
+    cityMap.addRoad(H9, I8, 4100);
+    cityMap.addRoad(I10, I8, 4700);
 }
 
 void FoodRescueSystem::recordDelivery(const Request& request, Organization* org, const FoodItem& item, int amount) {
@@ -75,10 +75,10 @@ void FoodRescueSystem::recordDelivery(const Request& request, Organization* org,
 
     string from = (donor != nullptr) ? donor->name : "a donor";
     addToLog("delivery", num(amount) + " servings of " + item.name + " sent from " + from +
-             " to " + org->name + " (" + num(d.distance) + " km).");
+             " to " + org->name + " (" + kmText(d.distance) + " km).");
 }
 
-// How far this food would travel (shortest route, in km)
+// How far this food would travel (shortest route, in metres)
 int FoodRescueSystem::distanceToOrg(const FoodItem& item, Organization* org) {
     Donor* donor = donors.find(item.donorId);
     if (donor == nullptr) return 0;
@@ -95,7 +95,7 @@ string FoodRescueSystem::routeJson(int from, int to) {
     if (distance < 0) {
         return "{\"ok\":false,\"message\":\"There is no road between those places.\"}";
     }
-    return "{\"ok\":true,\"distance\":" + num(distance) +
+    return "{\"ok\":true,\"distance\":" + kmText(distance) +
            ",\"path\":" + jsonNumberArray(path) +
            ",\"explored\":" + jsonNumberArray(cityMap.getLastVisitOrder()) + "}";
 }

@@ -6,6 +6,7 @@
 
 #include "../common/FoodRescueSystem.h"
 #include "../common/Json.h"
+#include "../common/Validation.h"
 
 using std::string;
 using std::vector;
@@ -14,14 +15,30 @@ using std::vector;
 //  Register donors and organisations  (Hash Table insert)
 // =============================================================
 
-Result FoodRescueSystem::addDonor(const string& name, const string& type, int location) {
-    if (name.empty()) return Result(false, "Please give the donor a name.");
-    if (!cityMap.isValid(location)) return Result(false, "Please pick where the donor is located.");
+// The same name in the same sector is the same partner. IDs are the hash
+// key, not names, so this has to look through every record: O(n).
+template <typename T>
+static bool alreadyListed(const vector<T>& partners, const string& name, int location) {
+    for (size_t i = 0; i < partners.size(); i++) {
+        if (partners[i].location == location && lowercase(partners[i].name) == lowercase(name)) return true;
+    }
+    return false;
+}
+
+Result FoodRescueSystem::addDonor(const string& typedName, const string& type, int location) {
+    string name = cleanText(typedName);
+    string problem = checkName(name, "the donor's name");
+    if (!problem.empty()) return Result(false, problem, "name");
+    if (!isDonorType(type)) return Result(false, "Please pick a type from the list.", "type");
+    if (!cityMap.isValid(location)) return Result(false, "Please pick where the donor is located.", "location");
+    if (alreadyListed(donors.getAll(), name, location)) {
+        return Result(false, name + " in " + cityMap.getName(location) + " is already registered.", "name");
+    }
 
     Donor d;
     d.id = nextDonorId++;
     d.name = name;
-    d.type = type.empty() ? "Restaurant" : type;
+    d.type = type;
     d.location = location;
     d.unitsDonated = 0;
     donors.insert(d.id, d);
@@ -30,15 +47,23 @@ Result FoodRescueSystem::addDonor(const string& name, const string& type, int lo
     return Result(true, d.name + " registered as donor D-" + num(d.id) + ".");
 }
 
-Result FoodRescueSystem::addOrganization(const string& name, const string& type, int location, int peopleServed) {
-    if (name.empty()) return Result(false, "Please give the organisation a name.");
-    if (!cityMap.isValid(location)) return Result(false, "Please pick where the organisation is located.");
-    if (peopleServed <= 0) return Result(false, "People served must be at least 1.");
+Result FoodRescueSystem::addOrganization(const string& typedName, const string& type, int location, int peopleServed) {
+    string name = cleanText(typedName);
+    string problem = checkName(name, "the organisation's name");
+    if (!problem.empty()) return Result(false, problem, "name");
+    if (!isOrganizationType(type)) return Result(false, "Please pick a type from the list.", "type");
+    if (!cityMap.isValid(location)) return Result(false, "Please pick where the organisation is located.", "location");
+    if (peopleServed < 1 || peopleServed > MAX_PEOPLE_SERVED) {
+        return Result(false, "People served must be a whole number from 1 to " + num(MAX_PEOPLE_SERVED) + ".", "people");
+    }
+    if (alreadyListed(organizations.getAll(), name, location)) {
+        return Result(false, name + " in " + cityMap.getName(location) + " is already registered.", "name");
+    }
 
     Organization o;
     o.id = nextOrgId++;
     o.name = name;
-    o.type = type.empty() ? "Shelter" : type;
+    o.type = type;
     o.location = location;
     o.peopleServed = peopleServed;
     o.unitsReceived = 0;
@@ -50,6 +75,8 @@ Result FoodRescueSystem::addOrganization(const string& name, const string& type,
 
 // Shows how a hash lookup works: which bucket, how many comparisons
 string FoodRescueSystem::lookupJson(const string& table, int id) {
+    if (id < 1) return "{\"ok\":false,\"message\":\"An ID is a whole number, such as 108.\"}";
+
     int comparisons = 0;
     bool found;
     int bucket;

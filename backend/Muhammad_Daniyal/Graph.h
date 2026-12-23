@@ -10,7 +10,7 @@
 // =============================================================
 //  Weighted, undirected Graph using an Adjacency List
 //  Nodes  = places in the city (sectors)
-//  Edges  = roads, weight = distance in km
+//  Edges  = roads, weight = distance in metres
 //
 //  shortestPath() runs Dijkstra's algorithm with our MinHeap.
 //  Time: O((V + E) log V)
@@ -51,9 +51,9 @@ public:
     }
 
     // Roads go both ways, so we add the edge twice.
-    void addRoad(int a, int b, int km) {
-        Edge ab; ab.to = b; ab.weight = km;
-        Edge ba; ba.to = a; ba.weight = km;
+    void addRoad(int a, int b, int metres) {
+        Edge ab; ab.to = b; ab.weight = metres;
+        Edge ba; ba.to = a; ba.weight = metres;
         adjacency[a].pushBack(ab);
         adjacency[b].pushBack(ba);
     }
