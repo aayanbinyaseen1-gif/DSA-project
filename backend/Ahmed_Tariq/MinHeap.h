@@ -2,6 +2,7 @@
 #define MIN_HEAP_H
 
 #include <vector>
+#include <stdexcept>
 #include <utility>   // std::swap
 
 // =============================================================
@@ -61,8 +62,9 @@ public:
     }
 
     // O(log n): remove and return the smallest element.
-    // Always check isEmpty() before calling this.
+    // An empty heap has no smallest element, so that is an error.
     T extractMin() {
+        if (heap.empty()) throw std::underflow_error("extractMin on an empty heap");
         T minValue = heap[0];
         heap[0] = heap.back();
         heap.pop_back();
@@ -71,7 +73,10 @@ public:
     }
 
     // O(1)
-    const T& peek() const { return heap[0]; }
+    const T& peek() const {
+        if (heap.empty()) throw std::underflow_error("peek on an empty heap");
+        return heap[0];
+    }
 
     bool isEmpty() const { return heap.empty(); }
     int size() const { return (int)heap.size(); }

@@ -459,9 +459,12 @@ $("#shelfLife").addEventListener("input", applyShelfLife);
 function applyRequestLimit() {
   const org = state.organizations.find((o) => o.id === Number($("#requestOrg").value));
   if (!org) return;
-  const max = Math.min(5000, org.peopleServed * state.mealsPerPerson);
-  $("#requestForm [name=quantity]").max = max;
-  $("#requestHint").textContent = `Feeds ${org.peopleServed} people: up to ${max} servings`;
+  const most = Math.min(5000, org.peopleServed * state.mealsPerPerson);
+  const waiting = state.queue.filter((r) => r.orgId === org.id)
+    .reduce((sum, r) => sum + r.quantity - r.fulfilled, 0);
+  $("#requestForm [name=quantity]").max = Math.max(1, most - waiting);
+  $("#requestHint").textContent = `Feeds ${org.peopleServed} people: up to ${most} servings` +
+    (waiting ? `, ${waiting} already waiting` : "");
 }
 $("#requestOrg").addEventListener("change", applyRequestLimit);
 

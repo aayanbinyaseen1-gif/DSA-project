@@ -2,6 +2,7 @@
 #define QUEUE_H
 
 #include <vector>
+#include <stdexcept>
 
 // =============================================================
 //  Queue (First In, First Out) built from linked nodes
@@ -42,8 +43,9 @@ public:
         count++;
     }
 
-    // O(1): leave from the front. Check isEmpty() first!
+    // O(1): leave from the front. Nobody can leave an empty queue.
     T dequeue() {
+        if (frontNode == nullptr) throw std::underflow_error("dequeue on an empty queue");
         Node* oldFront = frontNode;
         T value = oldFront->data;
         frontNode = frontNode->next;
@@ -53,7 +55,10 @@ public:
         return value;
     }
 
-    T& front() { return frontNode->data; }
+    T& front() {
+        if (frontNode == nullptr) throw std::underflow_error("front of an empty queue");
+        return frontNode->data;
+    }
     bool isEmpty() const { return count == 0; }
     int size() const { return count; }
 

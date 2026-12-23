@@ -43,6 +43,18 @@ Result FoodRescueSystem::addRequest(int orgId, const string& category, int quant
                       num(most) + " servings at a time.", "quantity");
     }
 
+    // Several small requests must not get around that limit, so count what is already waiting: O(n)
+    int waiting = 0;
+    vector<Request> queued = requestQueue.toVector();
+    for (size_t i = 0; i < queued.size(); i++) {
+        if (queued[i].orgId == orgId) waiting += queued[i].quantity - queued[i].fulfilled;
+    }
+    if (waiting + quantity > most) {
+        string room = (waiting >= most) ? "it can't ask for more until some are delivered."
+                                        : "it can ask for up to " + num(most - waiting) + " more.";
+        return Result(false, org->name + " is already waiting for " + num(waiting) + " servings, so " + room, "quantity");
+    }
+
     Request r;
     r.id = nextRequestId++;
     r.orgId = orgId;
@@ -70,6 +82,7 @@ Result FoodRescueSystem::processNextRequest() {
     int stillNeeded = request.quantity - request.fulfilled;
     int givenNow = 0;
     int batchesUsed = 0;
+    bool noRoad = false;            // found the right food, but it can't be driven there
     LinkedList<FoodItem> putBack;   // items we popped but must return to the heap
 
     // Work through the heap one expiry day at a time, soonest first.
@@ -87,6 +100,11 @@ Result FoodRescueSystem::processNextRequest() {
             Candidate c;
             c.item = item;
             c.distance = distanceToOrg(item, org);   // Dijkstra
+            if (c.distance < 0) {                    // unreachable: -1 must not count as "closest"
+                noRoad = true;
+                putBack.pushBack(item);
+                continue;
+            }
             sameDay.push_back(c);
         }
 
@@ -130,6 +148,10 @@ Result FoodRescueSystem::processNextRequest() {
     if (givenNow > 0) {
         return Result(true, org->name + " got " + num(givenNow) + " servings; still needs " +
                       num(request.quantity - request.fulfilled) + ". Moved to the back of the queue.");
+    }
+    if (noRoad) {
+        return Result(false, "There is " + request.category + " in the pantry, but no road to " + org->name +
+                      ". Request moved to the back of the queue.");
     }
     return Result(false, "No " + request.category + " in the pantry for " + org->name +
                   ". Request moved to the back of the queue.");

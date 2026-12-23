@@ -112,7 +112,7 @@ The server checks every form before anything reaches a data structure, and names
 | Input | Rule |
 |---|---|
 | Names | 3 or more letters, up to 40 characters, no symbols such as `<`. The same donor or organisation can't be registered twice in one sector. |
-| Servings | Whole number from 1 to 5000. A request can be at most 3 servings per person the organisation feeds. |
+| Servings | Whole number from 1 to 5000. An organisation can wait for at most 3 servings per person it feeds, counting all its waiting requests. |
 | People served | Whole number from 1 to 10000 |
 | Type, category, sector | Must be one of the listed choices |
 
@@ -125,6 +125,15 @@ The server checks every form before anything reaches a data structure, and names
 
 - **Longest shelf life:** Cooked Meals 3 days, Bakery 7, Produce and Dairy 14, Packaged 60.
 - **The name must fit the category.** The last food word it knows decides: "chicken pulao" is a pulao, so it is a cooked meal and a grocery store can't donate it. Foods that are not in the word list are accepted as typed.
+- **Unsafe food:** names with words such as "rotten", "expired" or "stale" are refused.
+
+## Edge cases
+
+`make test` runs `tests/EdgeCases.cpp`, which checks the unusual situations: empty structures, ties, collisions, places with no road, food running out and wrong input.
+
+- Taking from an empty heap, list or queue throws an exception instead of reading memory that isn't there.
+- Roads with a zero or negative distance are refused, because Dijkstra needs positive weights.
+- A donor with no road to the organisation is skipped, and its food stays in the pantry.
 
 ## The map
 

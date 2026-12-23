@@ -198,14 +198,27 @@ static vector<string> categoriesOfWord(const string& word) {
     return found;
 }
 
-string checkFoodCategory(const string& food, const string& category, const string& donorType) {
-    // Keep letters only, so "daal-chawal" becomes two words
+// Lowercase letters only, so "Daal-chawal" becomes two words
+static string wordsOnly(const string& food) {
     string text = lowercase(food);
     for (size_t i = 0; i < text.size(); i++) {
         if (!std::isalpha((unsigned char)text[i])) text[i] = ' ';
     }
+    return text;
+}
 
-    std::istringstream words(text);
+string checkSafeToEat(const string& food) {
+    static const vector<string> unsafe = {"rotten", "expired", "spoiled", "spoilt", "stale", "moldy", "mouldy"};
+    std::istringstream words(wordsOnly(food));
+    string word;
+    while (words >> word) {
+        if (contains(unsafe, word)) return "Food that is " + word + " isn't safe to eat, so it can't be donated.";
+    }
+    return "";
+}
+
+string checkFoodCategory(const string& food, const string& category, const string& donorType) {
+    std::istringstream words(wordsOnly(food));
     string word;
     vector<string> fits;
     while (words >> word) {

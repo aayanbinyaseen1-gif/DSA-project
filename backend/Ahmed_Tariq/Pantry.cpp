@@ -38,6 +38,8 @@ Result FoodRescueSystem::addDonation(int donorId, const string& typedName, const
     string name = cleanText(typedName);
     string problem = checkName(name, "the food's name");
     if (!problem.empty()) return Result(false, problem, "name");
+    problem = checkSafeToEat(name);                                       // no "rotten apples"
+    if (!problem.empty()) return Result(false, problem, "name");
     if (!isCategory(category)) return Result(false, "Please choose a category.", "category");
     problem = checkFoodCategory(name, category, donor->type);             // pulao is a cooked meal
     if (!problem.empty()) return Result(false, problem, "category");

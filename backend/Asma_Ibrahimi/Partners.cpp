@@ -77,6 +77,10 @@ Result FoodRescueSystem::addOrganization(const string& typedName, const string& 
 string FoodRescueSystem::lookupJson(const string& table, int id) {
     if (id < 1) return "{\"ok\":false,\"message\":\"An ID is a whole number, such as 108.\"}";
 
+    if (table != "donors" && table != "organizations") {
+        return "{\"ok\":false,\"message\":\"Pick the donors or the organisations table.\"}";
+    }
+
     int comparisons = 0;
     bool found;
     int bucket;
